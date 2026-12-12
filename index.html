@@ -76,7 +76,14 @@
   </section>
   <section id="online" class="menu-view" aria-labelledby="online-title" hidden>
     <h1 id="online-title" tabindex="-1">Play a friend</h1>
-    <p>Create a private room and send the invite to a friend. Games are untimed.</p>
+    <p>Create a private room and send the invite to a friend.</p>
+    <div class="row"><label>Room time control <select id="online-time-control" class="time-control">
+        <option value="0+0">Untimed</option>
+        <option value="180+2">3 min + 2 sec</option>
+        <option value="300+0">5 min</option>
+        <option value="600+0">10 min</option>
+        <option value="900+10">15 min + 10 sec</option>
+      </select></label></div>
     <div class="row"><button id="create-room" class="primary">Create room</button><button id="resume-room" hidden>Reconnect to room</button></div>
     <form id="join-room" class="row">
       <label>Room code <input id="room-code" required pattern="[A-Fa-f0-9]{12}" maxlength="12" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
