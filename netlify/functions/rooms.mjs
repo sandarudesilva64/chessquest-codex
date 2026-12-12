@@ -1,0 +1,86 @@
+import { createHash, randomBytes } from "node:crypto";
+import { getStore } from "@netlify/blobs";
+import chess from "../../js/vendor/chess.js";
+
+const { Chess } = chess;
+const lifetime = 24 * 60 * 60 * 1000;
+const result = (status, payload) => Response.json(payload, {
+  status, headers: { "Cache-Control": "no-store" }
+});
+const fail = (status, error) => result(status, { error });
+
+function position(room) {
+  const game = new Chess();
+  for (const move of room.moves) game.move(move);
+  return game;
+}
+function state(code, room, side) {
+  const game = position(room);
+  const ending = room.ending || (game.in_checkmate()
+    ? { type: "checkmate", winner: game.turn() === "w" ? "b" : "w" }
+    : game.in_draw() ? { type: "draw" } : null);
+  return { code, side, ready: Boolean(room.black), revision: room.revision,
+    moves: room.moves, turn: game.turn(), ending };
+}
+
+export async function handleRoom(request, store, now = Date.now()) {
+  if (request.method !== "POST") return fail(405, "Use POST.");
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
+    return fail(415, "Expected JSON.");
+  const text = await request.text();
+  if (text.length > 1024) return fail(413, "Request too large.");
+  let input;
+  try { input = JSON.parse(text); } catch { return fail(400, "Invalid request."); }
+  if (!input || typeof input.token !== "string" || !/^[a-f0-9]{32}$/.test(input.token))
+    return fail(400, "Invalid player session.");
+  const token = createHash("sha256").update(input.token).digest("hex");
+  const { action, code } = input;
+  if (action === "create") {
+    const newCode = randomBytes(6).toString("hex");
+    const room = { white: token, black: null, moves: [], revision: 0, expires: now + lifetime };
+    const saved = await store.setJSON(newCode, room, { onlyIfNew: true });
+    return saved.modified ? result(201, state(newCode, room, "w")) : fail(409, "Try creating the room again.");
+  }
+  if (typeof code !== "string" || !/^[a-f0-9]{12}$/.test(code))
+    return fail(400, "Enter a 12-character room code.");
+  const entry = await store.getWithMetadata(code, { type: "json", consistency: "strong" });
+  const room = entry?.data;
+  if (!room || room.expires <= now) return fail(404, "Room not found or expired.");
+  const side = token === room.white ? "w" : token === room.black ? "b" : null;
+  async function save(updated, player) {
+    const saved = await store.setJSON(code, {
+      ...updated, revision: room.revision + 1, expires: now + lifetime
+    }, { onlyIfMatch: entry.etag });
+    if (!saved.modified) return fail(409, "The room changed. Try again.");
+    return result(200, state(code, { ...updated, revision: room.revision + 1 }, player));
+  }
+  if (action === "join") {
+    if (side) return result(200, state(code, room, side));
+    if (room.black) return fail(409, "This room already has two players.");
+    return save({ ...room, black: token }, "b");
+  }
+  if (!side) return fail(403, "Join this room before playing.");
+  const current = state(code, room, side);
+  if (action === "state") return result(200, current);
+  if (!["move", "resign"].includes(action)) return fail(400, "Unknown room action.");
+  if (!current.ready || current.ending || input.revision !== current.revision)
+    return fail(409, "The match changed or is unavailable.");
+  if (action === "resign")
+    return save({ ...room, ending: { type: "resignation", winner: side === "w" ? "b" : "w" } }, side);
+  if (side !== current.turn) return fail(409, "Wait for your opponent’s move.");
+  const { from, to, promotion } = input.move || {};
+  if (typeof from !== "string" || typeof to !== "string" || !/^[a-h][1-8]$/.test(from) ||
+      !/^[a-h][1-8]$/.test(to) || (promotion !== undefined && !["q", "r", "b", "n"].includes(promotion)))
+    return fail(400, "Invalid move.");
+  const played = position(room).move({ from, to, promotion });
+  if (!played) return fail(422, "That move is illegal.");
+  return save({ ...room, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
+}
+
+export default async function rooms(request) {
+  try { return await handleRoom(request, getStore("chessquest-rooms-v1")); }
+  catch (error) {
+    console.error("Online room request failed", error?.name);
+    return fail(503, "Online rooms are temporarily unavailable.");
+  }
+}
