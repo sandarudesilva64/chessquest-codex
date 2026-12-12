@@ -10,7 +10,9 @@ function openGame(what){
   ctrl&&ctrl.close&&ctrl.close();
   current=what;helped=false;last=null;
   const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle()):
-    {type:"game",depth:what.depth,title:"Play the computer",text:"A full game of chess. You are white.",start:"Good luck! You move first.",
+    {type:"game",depth:what.depth,guided:what.guided,title:what.guided?"Your first match with Ollie":"Play the computer",
+     text:what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
+     start:what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
   ctrl=l.type?chessGame(l,after):miniGame(l);
   const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
@@ -34,7 +36,7 @@ function draw(moved){
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
     b.dataset.ready=1;
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
-    b.setAttribute("aria-label","Row "+(Math.floor(i/size)+1)+", column "+(i%size+1)+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":""));
+    b.setAttribute("aria-label","Row "+(Math.floor(i/size)+1)+", column "+(i%size+1)+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   $("count").textContent=v.count;
   $("undo").disabled=!v.canUndo;
@@ -47,7 +49,7 @@ function draw(moved){
 function nextStep(v){
   if(current.kind==="puzzle") return v.over==="win"?["Next puzzle",()=>openGame({kind:"puzzle"})]:["Skip puzzle",()=>openGame({kind:"puzzle"})];
   if(!v.over) return null;
-  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth})];
+  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,guided:current.guided})];
   if(v.over!=="win") return null;
   return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>showHome("adventure")];
 }
