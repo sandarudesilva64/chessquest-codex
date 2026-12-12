@@ -5,7 +5,7 @@ const THEMES=[
   {id:"night",name:"Night",stars:18},
   {id:"coast",name:"Coast",puzzles:5}
 ];
-const menuViews=["home","adventure","puzzles","play","kingdom","settings"];
+const menuViews=["home","adventure","puzzles","play","online","kingdom","settings"];
 function setMenu(view){
   for(const id of menuViews) $(id).hidden=id!==view;
   document.querySelectorAll(".site-header [data-view]").forEach(button=>{
@@ -19,6 +19,7 @@ function showHome(view="home",focus=true){
   $("resume").hidden=!savedMatch;
   if(savedMatch) $("resume-text").textContent="Unfinished game: "+savedMatch.title;
   $("game").hidden=true;setMenu(view);
+  if(view==="online") refreshOnlineLobby();
   $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
   $("continue").textContent=next<0?"Replay adventure":next===0?"Start adventure":"Continue adventure";
