@@ -61,7 +61,7 @@ function draw(moved){
     b.dataset.ready=1;
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=size===8?SQUARES[i]:"Row "+(Math.floor(i/size)+1)+", column "+(i%size+1);
-    b.setAttribute("aria-label",square+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
+    b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   $("count").textContent=v.count;
   $("undo").disabled=!v.canUndo;
@@ -71,7 +71,7 @@ function draw(moved){
   if(v.promotion&&promotion.hidden){
     promotion.hidden=false;picker.value="";picker.focus();
   }else if(!v.promotion&&!promotion.hidden){
-    const hadFocus=document.activeElement===picker;
+    const hadFocus=promotion.contains(document.activeElement);
     promotion.hidden=true;
     if(hadFocus) cells.find(cell=>cell.tabIndex===0)?.focus();
   }
@@ -111,6 +111,7 @@ function tap(i){
 }
 function setupButtons(){
   $("owl").innerHTML=OWL;
+  $("cancel-promotion").onclick=()=>after(ctrl?.cancelPromotion?.());
   $("promotion").querySelector("select").onchange=event=>{
     if(event.target.value) after(ctrl?.promote?.(event.target.value));
   };
