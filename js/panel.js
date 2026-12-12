@@ -22,16 +22,16 @@ mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
 labelMutes();
 $("daily-puzzle").onclick=()=>openGame({kind:"puzzle",day:dailyDate()});
 $("mate-practice").onclick=()=>openGame({kind:"puzzle",mode:"mate"});
-const selectedClock=()=>{
-  const [seconds,increment]=$("time-control").value.split("+").map(Number);
+const selectedClock=id=>{
+  const [seconds,increment]=$(id).value.split("+").map(Number);
   return {seconds,increment};
 };
-$("play-local").onclick=()=>openGame({kind:"play",local:true,clock:selectedClock()});
+$("play-local").onclick=()=>openGame({kind:"play",local:true,clock:selectedClock("local-time-control")});
 $("guided-match").onclick=()=>openGame({kind:"play",depth:1,guided:true});
 document.querySelectorAll("[data-puzzle]").forEach(button=>{
   button.onclick=()=>openGame({kind:"puzzle",mode:button.dataset.puzzle});
 });
-[1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock()}));
+[1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock("computer-time-control")}));
 setupButtons();
 loadProgress(LEVELS);
 showHome();
