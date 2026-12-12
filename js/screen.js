@@ -9,8 +9,10 @@ const stat=()=>helped||!current||current.kind!=="level"?null:stats[current.k];
 function openGame(what){
   ctrl&&ctrl.close&&ctrl.close();
   current=what;helped=false;last=null;
-  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle()):
-    {type:"game",depth:what.depth,title:"Play the computer",text:"A full game of chess. You are white.",start:"Good luck! You move first.",
+  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle(Math.random,what.mode)):
+    {type:"game",depth:what.depth,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
+     text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
+     start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
   ctrl=l.type?chessGame(l,after):miniGame(l);
   const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
@@ -19,9 +21,33 @@ function openGame(what){
   $("tomap").onclick=()=>showHome(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const board=$("board");board.style.setProperty("--n",ctrl.size);board.replaceChildren();
-  cells=[...Array(ctrl.size*ctrl.size)].map((_,i)=>{const b=document.createElement("button");b.onclick=()=>tap(i);b.id="sq"+i;board.appendChild(b);return b;});
+  cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
+    const button=document.createElement("button");
+    button.type="button";button.id="sq"+i;
+    button.tabIndex=i===0?0:-1;
+    button.onclick=()=>tap(i);
+    button.onfocus=()=>cells.forEach((cell,index)=>cell.tabIndex=index===i?0:-1);
+    button.onkeydown=event=>{
+      const next=adjacentSquare(i,ctrl.size,event.key);
+      if(next===null) return;
+      event.preventDefault();
+      cells[next].focus();
+    };
+    board.appendChild(button);
+    return button;
+  });
   draw();
   $("title").focus();
+}
+function adjacentSquare(index,size,key){
+  const column=index%size,row=Math.floor(index/size);
+  switch(key){
+    case "ArrowLeft":return column>0?index-1:index;
+    case "ArrowRight":return column<size-1?index+1:index;
+    case "ArrowUp":return row>0?index-size:index;
+    case "ArrowDown":return row<size-1?index+size:index;
+    default:return null;
+  }
 }
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
@@ -34,20 +60,30 @@ function draw(moved){
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
     b.dataset.ready=1;
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
-    b.setAttribute("aria-label","Row "+(Math.floor(i/size)+1)+", column "+(i%size+1)+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":""));
+    const square=size===8?SQUARES[i]:"Row "+(Math.floor(i/size)+1)+", column "+(i%size+1);
+    b.setAttribute("aria-label",square+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   $("count").textContent=v.count;
   $("undo").disabled=!v.canUndo;
-  $("hint").disabled=!!v.over;
+  $("hint").disabled=!!v.over||!!v.promotion;
+  const promotion=$("promotion");
+  const picker=promotion.querySelector("select");
+  if(v.promotion&&promotion.hidden){
+    promotion.hidden=false;picker.value="";picker.focus();
+  }else if(!v.promotion&&!promotion.hidden){
+    const hadFocus=document.activeElement===picker;
+    promotion.hidden=true;
+    if(hadFocus) cells.find(cell=>cell.tabIndex===0)?.focus();
+  }
   const next=nextStep(v);
   $("next").hidden=!next;
   if(next){$("next").textContent=next[0];$("next").onclick=next[1];}
   panel();
 }
 function nextStep(v){
-  if(current.kind==="puzzle") return v.over==="win"?["Next puzzle",()=>openGame({kind:"puzzle"})]:["Skip puzzle",()=>openGame({kind:"puzzle"})];
+  if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
-  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth})];
+  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;
   return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>showHome("adventure")];
 }
@@ -75,6 +111,9 @@ function tap(i){
 }
 function setupButtons(){
   $("owl").innerHTML=OWL;
+  $("promotion").querySelector("select").onchange=event=>{
+    if(event.target.value) after(ctrl?.promote?.(event.target.value));
+  };
   $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
   $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;openGame(current);};
