@@ -1,6 +1,6 @@
 // Private rooms use a player token kept in this browser tab.
 let onlineRoom=null,onlineTimer=null,onlinePending=false;
-let onlineSession;
+let onlineSession,onlineClockAnchor=null,onlineClockTimer=null;
 try{onlineSession=JSON.parse(sessionStorage.getItem("chessquest-online"));}catch{}
 let playerToken;
 function tokenForRoom(){
@@ -46,13 +46,26 @@ function showInvite(name){
 function onlineMatchMessage(state){
   const color=side=>side==="w"?"White":"Black";
   if(state.ending?.type==="draw") return "Draw.";
-  if(state.ending) return color(state.ending.winner)+" wins by "+state.ending.type+".";
+  if(state.ending) return color(state.ending.winner)+(state.ending.type==="time"?" wins on time.":" wins by "+state.ending.type+".");
   if(!state.ready) return "Waiting for a friend to join.";
   return (state.side===state.turn?"Your turn":"Waiting for your opponent")+
     " · "+color(state.turn)+" to move.";
 }
+function onlineClockView(){
+  if(!onlineClockAnchor) return null;
+  const clock={...onlineClockAnchor.clock};
+  if(clock.active) clock[clock.active]=Math.max(0,clock[clock.active]-(performance.now()-onlineClockAnchor.received));
+  return clock;
+}
+function updateOnlineClock(clock){
+  onlineClockAnchor=clock?{clock,received:performance.now()}:null;
+  renderClocks(onlineClockView());
+  clearInterval(onlineClockTimer);
+  onlineClockTimer=clock?.active?setInterval(()=>renderClocks(onlineClockView()),100):null;
+}
 function syncRoom(state){
   if(current?.kind!=="online"||onlineRoom?.code!==state.code||state.revision<onlineRoom.revision) return;
+  updateOnlineClock(state.clock);
   if(state.revision===onlineRoom.revision) return;
   const swapped=state.side!==onlineRoom.side;
   onlineRoom=state;
@@ -89,18 +102,21 @@ async function pollRoom(code){
 }
 function closeOnlineRoom(){
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;
+  clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;
 }
 async function enterRoom(action,code){
   if(onlinePending) return;
   onlinePending=true;
   showRoomStatus(action==="create"?"Creating room…":"Opening room…");
   try{
-    const state=await roomRequest(action,code);
+    const fields=action==="create"?{control:$("online-time-control").value}:{};
+    const state=await roomRequest(action,code,fields);
     setRoomSession(state);
     showRoomStatus("");
     if($("online").hidden) return;
     openGame({kind:"online",room:state});
     onlineRoom=state;
+    updateOnlineClock(state.clock);
     scheduleRoomPoll();
   }catch(error){
     if(action==="state"&&(error.status===404||error.status===403)){
