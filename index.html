@@ -13,6 +13,7 @@
       <button data-view="adventure">Adventure</button>
       <button data-view="puzzles">Puzzles</button>
       <button data-view="play">Play</button>
+      <button data-view="kingdom">Kingdom</button>
       <button data-view="settings">Settings</button>
     </nav>
   </header>
@@ -49,10 +50,18 @@
     <h2>Choose a difficulty</h2>
     <div class="row"><button id="play1">Easy</button><button id="play2">Medium</button><button id="play3">Hard</button></div>
   </section>
+  <section id="kingdom" class="menu-view" aria-labelledby="kingdom-title" hidden>
+    <h1 id="kingdom-title" tabindex="-1">Your kingdom</h1>
+    <dl class="kingdom-stats">
+      <div><dt>Adventure levels</dt><dd id="kingdom-levels"></dd></div>
+      <div><dt>Stars earned</dt><dd id="kingdom-stars"></dd></div>
+      <div><dt>Puzzles solved</dt><dd id="kingdom-puzzles"></dd></div>
+    </dl>
+    <h2>Board themes</h2>
+    <div class="mode-links" id="themes"></div>
+  </section>
   <section id="settings" class="menu-view" aria-labelledby="settings-title" hidden>
     <h1 id="settings-title" tabindex="-1">Settings</h1>
-    <h2>Board colours</h2>
-    <div class="row" id="themes"></div>
     <h2>Audio</h2>
     <div class="row"><button class="mute">Sound: on</button></div>
   </section>
