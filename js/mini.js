@@ -3,7 +3,10 @@ function miniGame(l){
   let state=setup(l), history=[], picked=state.mine.length===1?state.mine[0].s:null, used=0, shown=null;
   const par=solve(l,state).length, one=()=>state.mine.length===1;
   const sel=()=>state.mine.find(m=>m.s===picked);
-  const step=m=>{history.push(state);state=play(l,state,m);picked=m.to;shown=null;
+  const step=m=>{history.push(state);const before=state;state=play(l,state,m);picked=m.to;shown=null;
+    const left=before.foes.find(f=>f.s!==m.to&&!state.foes.some(g=>g.s===f.s));
+    const came=state.foes.find(g=>!before.foes.some(f=>f.s===g.s));
+    state.marks={w:[m.from,m.to],b:left&&came?[left.s,came.s]:[]}; // kept in state, so Take back restores it
     if(!state.mine.some(x=>x.s===picked)) picked=null;};
   const result=()=>({moved:true,sound:state.over==="win"?"win":state.over?"lose":state.took?"capture":"move",
     msg:state.over==="win"?l.win:state.over==="caught"?"A pawn caught you. Take the move back and try another square.":
@@ -15,7 +18,7 @@ function miniGame(l){
       const pieces={};
       state.mine.forEach(m=>pieces[m.s]={t:m.t,white:true});
       state.foes.forEach(f=>pieces[f.s]={t:f.t,white:false});
-      return {pieces, trees:state.trees, flag:state.exit, selected:one()?null:picked, shown,
+      return {marks:state.marks||{w:[],b:[]}, pieces, trees:state.trees, flag:state.exit, selected:one()?null:picked, shown,
         legal:!state.over&&sel()?targets(l,state,sel()):[], risk:!state.over&&(l.moving||l.safe)?danger(state):[],
         count:"Moves: "+state.moves+"  (3 stars: "+par+")", over:state.over, canUndo:history.length>0};
     },

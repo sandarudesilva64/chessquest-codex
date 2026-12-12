@@ -121,7 +121,9 @@ function chessGame(l,redraw,updateClock=()=>{}){
       SQUARES.forEach((sq,i)=>{const p=game.get(sq);if(p)pieces[i]={t:p.type.toUpperCase(),white:p.color==="w"};});
       const king=game.in_check()?SQUARES.findIndex(sq=>{const p=game.get(sq);return p&&p.type==="k"&&p.color===game.turn();}):-1;
       const threatened=threat?SQUARES.indexOf(threat.to):-1;
-      return {pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
+      const marks={w:[],b:[]}; // the latest move by each side
+      game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
+      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
         count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.local&&!over?" · "+turnName()+" to move":""),
         over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },

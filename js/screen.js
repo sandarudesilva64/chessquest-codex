@@ -85,7 +85,7 @@ function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
   cells.forEach((b,i)=>{
     const p=v.pieces[i], tree=v.trees.includes(i), legal=v.legal.includes(i);
-    b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(v.risk.includes(i)?" risk":"")+(v.selected===i?" sel":"")+(v.shown===i?" hint":"");
+    b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(v.risk.includes(i)?" risk":"")+(v.selected===i?" sel":"")+(v.shown===i?" hint":"")+(v.marks.w.includes(i)?" last-w":"")+(v.marks.b.includes(i)?" last-b":"");
     const html=p?piece(p.t,p.white):tree?TREE:v.flag===i?FLAG:"";
     if(b.dataset.html!==html){const arrived=moved&&p&&b.dataset.ready;
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
@@ -99,9 +99,11 @@ function draw(moved){
     if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=file+rank;
-    b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
+    b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":"")+(v.marks.w.includes(i)||v.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(ctrl.clockView?.());
+  $("last-key").hidden=!v.marks.w.length&&!v.marks.b.length;
+  $("key-black").hidden=!v.marks.b.length;
   $("count").textContent=v.count;
   const fullMatch=current.kind==="play";
   $("flip-board").hidden=!fullMatch;

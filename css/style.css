@@ -100,9 +100,16 @@ h1[tabindex="-1"]:focus{outline:none}
 #demo-board .go:not(.foe):has(svg)::after{display:none}
 #demo-board svg{position:absolute;inset:6%;width:88%;height:88%}
 #game[data-demo] #board,#game[data-demo] .guide,#game[data-demo] .game-controls{display:none}
-.coord{position:absolute;font:700 clamp(9px,2.6vw,12px)/1 var(--body);color:var(--fg);pointer-events:none;z-index:1}
+.coord{position:absolute;font:800 clamp(11px,3vw,14px)/1 var(--body);color:#14210f;pointer-events:none;z-index:1}
+#board button.d .coord{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
 .coord.rank{top:2px;left:3px}
 .coord.file{bottom:2px;right:3px}
+#board button.last-w{background-image:linear-gradient(#ffd60099,#ffd60099)}
+#board button.last-b{background-image:linear-gradient(#2f80ed88,#2f80ed88)}
+#last-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.85rem;color:var(--muted);grid-column:1}
+#last-key span::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:6px;background:#ffd600}
+#last-key span+span::before{background:#2f80ed}
+#game[data-demo] #last-key{display:none}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game-controls button,.menu-view .row button{min-height:44px}
 .game-controls #count{flex-basis:100%}
@@ -110,10 +117,11 @@ h1[tabindex="-1"]:focus{outline:none}
 #game .guide{align-items:flex-start}
 #game #msg{overflow-wrap:anywhere}
 @media (min-width:740px){
-  #game{display:grid;max-width:none;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:12px 24px;align-items:start}
+  #game{display:grid;max-width:none;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:12px 24px;align-items:start}
   #game #title{grid-column:1/-1}
   #game #goal{grid-column:1/-1}
   #game #board{grid-column:1;grid-row:3/5}
+  #game #last-key{grid-row:5}
   #game .guide{grid-column:2;grid-row:3}
   #game .game-controls{grid-column:2;grid-row:4}
 }
