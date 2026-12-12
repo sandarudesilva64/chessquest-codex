@@ -69,3 +69,22 @@ test("simultaneous joins, reconnect, resignation and expiry",async()=>{
   advance(24*60*60*1000);
   assert.equal((await send("state",white,{code})).status,404);
 });
+
+test("rematch requires both players and swaps colors without changing the code",async()=>{
+  const {send}=setup();
+  const {code}=(await send("create",white)).body;
+  const start=(await send("join",black,{code})).body;
+  assert.equal((await send("rematch",white,{code,round:1})).status,409);
+  await send("resign",black,{code,revision:start.revision});
+  const vote=await send("rematch",white,{code,round:1});
+  assert.deepEqual(vote.body.rematch,["w"]);
+  assert.equal((await send("rematch",white,{code,round:1})).body.revision,vote.body.revision);
+  const replay=(await send("rematch",black,{code,round:1})).body;
+  assert.equal(replay.code,code);
+  assert.equal(replay.side,"w");
+  assert.equal(replay.round,2);
+  assert.equal(replay.ending,null);
+  assert.deepEqual(replay.moves,[]);
+  assert.equal((await send("state",white,{code})).body.side,"b");
+  assert.equal((await send("rematch",white,{code,round:1})).status,409);
+});
