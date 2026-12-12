@@ -91,6 +91,14 @@ h1[tabindex="-1"]:focus{outline:none}
 #themes button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #themes button:disabled{cursor:default}
 
+#demo{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;background:var(--panel);border-radius:16px;padding:16px;grid-column:1/-1}
+#demo-board{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);width:100%;max-width:280px;aspect-ratio:1;border-radius:8px;overflow:hidden}
+#demo-board div{position:relative;min-width:0;min-height:0;background:var(--light)}
+#demo-board .d{background:var(--dark)}
+#demo-board .go::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--accent)}
+#demo-board .foe::after{inset:6%;background:none;border:3px solid var(--accent)}
+#demo-board svg{position:absolute;inset:6%;width:88%;height:88%}
+#game[data-demo] #board,#game[data-demo] .guide,#game[data-demo] .game-controls{display:none}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game-controls button,.menu-view .row button{min-height:44px}
 .game-controls #count{flex-basis:100%}

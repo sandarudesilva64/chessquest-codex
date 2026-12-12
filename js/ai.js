@@ -1,5 +1,18 @@
 // A small computer opponent for the full chess board
 const VALUE={p:100,n:300,b:320,r:500,q:900,k:0};
+// against a lone king, push it to the edge and bring the other king closer
+function corner(game){
+  const all=[];
+  game.board().forEach((rank,r)=>rank.forEach((p,c)=>p&&all.push({...p,r,c})));
+  for(const color of ["w","b"]){
+    if(all.filter(p=>p.color===color).length!==1) continue;
+    const lone=all.find(p=>p.color===color), king=all.find(p=>p.color!==color&&p.type==="k");
+    const edge=Math.abs(3.5-lone.r)+Math.abs(3.5-lone.c), apart=Math.abs(king.r-lone.r)+Math.abs(king.c-lone.c);
+    const bonus=edge*40-apart*8;
+    return color===game.turn()?-bonus:bonus;
+  }
+  return 0;
+}
 // positive is good for the side to move
 function score(game){
   let total=0;
@@ -10,6 +23,7 @@ function score(game){
     if(p.type==="p") v+=(p.color==="w"?6-r:r-1)*6;
     total+=p.color===game.turn()?v:-v;
   }));
+  total+=corner(game);
   return total;
 }
 function search(game,depth,alpha,beta){

@@ -11,8 +11,10 @@ function computerThreat(game){
   return black.moves({verbose:true}).filter(move=>move.captured)
     .sort((a,b)=>COACH_VALUES[b.captured]-COACH_VALUES[a.captured])[0]||null;
 }
+// which way out of check a move uses
+const answers=(move,need)=>(move.piece==="k"?"move":move.captured?"capture":"block")===need;
 function chessGame(l,redraw,updateClock=()=>{}){
-  let part=0, game=new Chess(l.fens?l.fens[0]:l.fen), picked=null, shown=null, over=null, mistakes=0, busy=false, closed=false;
+  let part=0, game=new Chess(l.lessons?l.lessons[0].fen:l.fens?l.fens[0]:l.fen), picked=null, shown=null, over=null, mistakes=0, busy=false, closed=false;
   let threat=null, pending=null;
   const remaining=l.clock?.seconds?{w:l.clock.seconds*1000,b:l.clock.seconds*1000}:null;
   const clockHistory=[];
@@ -89,6 +91,12 @@ function chessGame(l,redraw,updateClock=()=>{}){
     const expired=timeExpired();
     if(expired) return expired;
     const m=commitMove(move); picked=null; shown=null; threat=null;
+    if(l.type==="check"){
+      if(!answers(m,l.lessons[part].need)){game.undo();mistakes++;return {moved:true,sound:"no",msg:"That gets out of check, but not the way asked. "+l.lessons[part].ask};}
+      if(part<l.lessons.length-1){busy=true;setTimeout(()=>{if(closed)return;const lesson=l.lessons[++part];game=new Chess(lesson.fen);busy=false;redraw({msg:lesson.ask,sound:"hint"});},900);
+        return {moved:true,sound:m.captured?"capture":"move",msg:"Safe!"};}
+      over="win";return {moved:true,sound:"win",stars:rate(mistakes),msg:l.win};
+    }
     if(l.type==="mate"){
       if(!game.in_checkmate()){game.undo();mistakes++;return {moved:true,sound:"no",msg:"Not checkmate. The king can still get out. Try again."};}
       if(part<l.fens.length-1){busy=true;setTimeout(()=>{if(closed)return;game=new Chess(l.fens[++part]);busy=false;redraw({msg:"Next one. Find checkmate.",sound:"hint"});},900);
@@ -104,7 +112,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
     return r;
   }
   const mating=()=>game.moves({verbose:true}).find(m=>{game.move(m);const x=game.in_checkmate();game.undo();return x;});
-  const best=()=>l.type==="mate"?mating():bestMove(game,2);
+  const best=()=>l.type==="mate"?mating():l.type==="check"?game.moves({verbose:true}).find(m=>answers(m,l.lessons[part].need)):bestMove(game,2);
   return {
     title:l.title, text:l.text, start:l.start, size:8,
     clockView,
@@ -114,8 +122,8 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const king=game.in_check()?SQUARES.findIndex(sq=>{const p=game.get(sq);return p&&p.type==="k"&&p.color===game.turn();}):-1;
       const threatened=threat?SQUARES.indexOf(threat.to):-1;
       return {pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
-        count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.local&&!over?" · "+turnName()+" to move":""),
-        over,canUndo:l.type!=="mate"&&!busy&&(!!pending||game.history().length>0)};
+        count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.local&&!over?" · "+turnName()+" to move":""),
+        over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
     tap(i){
       const expired=timeExpired();if(expired) return expired;

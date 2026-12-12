@@ -51,6 +51,12 @@ function openGame(what){
   });
   draw();
   $("title").focus();
+  closeDemo();
+  $("show-move").hidden=!l.demo;
+  $("show-move").onclick=()=>openDemo(l.demo);
+  // automatically the first time only, not on restart or for finished levels
+  if(l.demo&&!what.seen&&!done[l.id]) openDemo(l.demo);
+  what.seen=true;
 }
 function adjacentSquare(index,size,key){
   const column=index%size,row=Math.floor(index/size);
@@ -161,6 +167,7 @@ function tap(i){
   after(r);
 }
 function setupButtons(){
+  $("demo-done").onclick=()=>{closeDemo();$("title").focus();};
   $("owl").innerHTML=OWL;
   $("move-history").addEventListener("toggle",()=>{
     if(!$("move-history").open) return;

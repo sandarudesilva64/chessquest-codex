@@ -15,7 +15,7 @@ function setMenu(view){
 }
 function showHome(view="home",focus=true){
   if(!menuViews.includes(view)) view="home";
-  ctrl?.close?.();ctrl=null;current=null;
+  ctrl?.close?.();ctrl=null;current=null;closeDemo();
   $("game").hidden=true;setMenu(view);
   $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));

@@ -4,7 +4,7 @@ A beginner chess adventure in plain HTML, CSS and JavaScript. No install or buil
 open `index.html` in a browser.
 
 ## What's in the game
-- 11 adventure levels: every piece, a team battle, checkmate and a final boss
+- 14 adventure levels: every piece (with a moving demo), a team battle, check, checkmate, two medium battles and a final boss
 - Stars for each level, and board colours unlocked by stars
 - Three endless puzzle modes, checkmate practice, and a daily challenge with a local streak
 - Full chess against the computer (easy, medium, hard), guided play, and two players on one device
@@ -17,6 +17,7 @@ open `index.html` in a browser.
 | `js/levels.js` | The adventure levels (edit these to change the game) |
 | `js/rules.js` | Rules for the small 6x6 levels, and the solver |
 | `js/puzzles.js` | Random puzzle generator |
+| `js/demo.js` | "How it moves" animations |
 | `js/mini.js` | Playing a small level |
 | `js/chess-mode.js` | Playing on the full board |
 | `js/ai.js` | The computer opponent |

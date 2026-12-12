@@ -7,7 +7,10 @@ const check=(ok,name)=>{if(!ok)failed=true;console.log((ok?"PASS ":"FAIL ")+name
 LEVELS.forEach((l,k)=>{
   const name=`level ${k+1} "${l.title}"`;
   if(l.type==="mate") l.fens.forEach((f,i)=>{const g=new Chess(f);check(g.moves().some(m=>m.endsWith("#")),`${name} puzzle ${i+1} has a mate in one`);});
-  else if(l.type==="game") check(new Chess().validate_fen(l.fen).valid,name+" has a valid position");
+  else if(l.type==="check") l.lessons.forEach(({fen,need},i)=>{const g=new Chess(fen), moves=g.moves({verbose:true});
+    const kind=m=>m.piece==="k"?"move":m.captured?"capture":"block";
+    check(g.in_check()&&moves.length>0&&moves.every(m=>kind(m)===need),`${name} position ${i+1} can only be answered by: ${need}`);});
+  else if(l.type==="game"){const g=new Chess(l.fen);check(g.validate_fen(l.fen).valid&&!g.game_over()&&!g.in_check(),name+" has a playable starting position");}
   else{
     const path=l.map.length===6&&l.map.every(r=>r.length===6)&&solve(l,setup(l));
     check(!!path,name+(path?`: can be won in ${path.length} moves`:""));

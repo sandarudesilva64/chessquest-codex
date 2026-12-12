@@ -5,7 +5,7 @@ function panel(){
   $("step").disabled=$("solve").disabled=!ctrl||!!ctrl.view().over;
   $("stats").innerHTML=stats.map((x,k)=>"<tr><td>"+[k+1,x.moves,x.hints,x.undos,x.restarts,x.losses,x.won?Math.round(x.ms/1000)+"s":"-",x.won?"Yes":"No"].join("</td><td>")+"</td></tr>").join("");
 }
-function auto(){helped=true;const r=ctrl&&ctrl.auto();if(r)after({...r,msg:r.msg+" (test panel)"});return !!r;}
+function auto(){closeDemo();helped=true;const r=ctrl&&ctrl.auto();if(r)after({...r,msg:r.msg+" (test panel)"});return !!r;}
 function show(on){$("admin").hidden=!on;panel();}
 LEVELS.forEach((l,k)=>{const b=document.createElement("button");b.textContent=k+1;b.title=l.title;b.onclick=()=>openGame({kind:"level",k});$("jump").appendChild(b);});
 $("step").onclick=auto;
