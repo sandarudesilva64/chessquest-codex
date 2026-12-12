@@ -9,7 +9,7 @@ const stat=()=>helped||!current||current.kind!=="level"?null:stats[current.k];
 function openGame(what){
   ctrl&&ctrl.close&&ctrl.close();
   current=what;helped=false;last=null;
-  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle()):
+  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle(Math.random,what.mode)):
     {type:"game",depth:what.depth,guided:what.guided,title:what.guided?"Your first match with Ollie":"Play the computer",
      text:what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
@@ -47,7 +47,7 @@ function draw(moved){
   panel();
 }
 function nextStep(v){
-  if(current.kind==="puzzle") return v.over==="win"?["Next puzzle",()=>openGame({kind:"puzzle"})]:["Skip puzzle",()=>openGame({kind:"puzzle"})];
+  if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,guided:current.guided})];
   if(v.over!=="win") return null;
