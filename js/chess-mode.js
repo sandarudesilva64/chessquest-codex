@@ -101,6 +101,12 @@ function chessGame(l,redraw){
     },
     undo(){if(pending) return this.cancelPromotion();game.undo();if(!l.local&&game.turn()==="b")game.undo();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return over||busy||pending?null:make(best());},
+    history(){return game.history();},
+    pgn(){
+      const result=over==="draw"?"1/2-1/2":over==="win"?"1-0":over==="lost"?"0-1":"*";
+      game.header("Event","ChessQuest","White","White","Black",l.local?"Black":"ChessQuest computer","Result",result);
+      return game.pgn();
+    },
     status(){return over?"Game finished.":"Use Play best move to step through.";},
     close(){closed=true;}
   };
