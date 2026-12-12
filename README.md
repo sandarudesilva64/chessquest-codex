@@ -6,8 +6,9 @@ open `index.html` in a browser.
 ## What's in the game
 - 11 adventure levels: every piece, a team battle, checkmate and a final boss
 - Stars for each level, and board colours unlocked by stars
-- Endless puzzles
-- Full chess against the computer (easy, medium, hard)
+- Three endless puzzle modes, checkmate practice, and a daily challenge with a local streak
+- Full chess against the computer (easy, medium, hard), guided play, and two players on one device
+- Match move history, a flip-board control, and PGN downloads
 - Hints, take back, sounds, saved progress
 
 ## Files
