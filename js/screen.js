@@ -18,11 +18,11 @@ function openGame(what){
   ctrl&&ctrl.close&&ctrl.close();
   current=what;helped=false;last=null;
   const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
-    {type:"game",depth:what.depth,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
+    {type:"game",depth:what.depth,clock:what.clock,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
      text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
-  ctrl=l.type?chessGame(l,after):miniGame(l);
+  ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
   const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
   setMenu(null);$("game").hidden=false;
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
@@ -61,6 +61,19 @@ function adjacentSquare(index,size,key){
     default:return null;
   }
 }
+function renderClocks(clock){
+  $("game-clocks").hidden=!clock;
+  if(!clock) return;
+  for(const side of ["w","b"]){
+    const time=$("clock-"+side);
+    const seconds=Math.ceil(clock[side]/1000);
+    const label=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    if(time.textContent!==label) time.textContent=label;
+    time.dateTime="PT"+seconds+"S";
+    time.parentElement.toggleAttribute("data-active",clock.active===side);
+    time.parentElement.toggleAttribute("data-low",seconds<=10);
+  }
+}
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
   cells.forEach((b,i)=>{
@@ -75,6 +88,7 @@ function draw(moved){
     const square=size===8?SQUARES[i]:"Row "+(Math.floor(i/size)+1)+", column "+(i%size+1);
     b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
+  renderClocks(ctrl.clockView?.());
   $("count").textContent=v.count;
   const fullMatch=current.kind==="play";
   $("flip-board").hidden=!fullMatch;
@@ -115,7 +129,7 @@ function nextStep(v){
   if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>showHome("puzzles")]:null;
   if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
-  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,guided:current.guided,local:current.local})];
+  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;
   return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>showHome("adventure")];
 }
