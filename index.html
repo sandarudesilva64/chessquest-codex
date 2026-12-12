@@ -68,9 +68,10 @@
   <section id="game" hidden>
   <h1 id="title" tabindex="-1"></h1>
   <p id="goal"></p>
-  <div id="board"></div>
+  <div id="board" role="group" aria-label="Chessboard" aria-describedby="board-help"></div>
+  <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
-  <div class="row">
+  <div class="row game-controls">
     <span id="count"></span>
     <button id="hint">Hint</button>
     <button id="undo">Take back</button>
