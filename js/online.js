@@ -85,6 +85,7 @@ async function enterRoom(action,code){
   try{
     const state=await roomRequest(action,code);
     setRoomSession(state);
+    showRoomStatus("");
     if($("online").hidden) return;
     openGame({kind:"online",room:state});
     onlineRoom=state;
