@@ -28,6 +28,7 @@ function showHome(view="home",focus=true){
     b.onclick=()=>openGame({kind:"level",k});
     li.appendChild(b);return li;
   }));
+  $("daily-status").textContent=extra.daily.includes(dailyDate())?"Completed today":"New board each day";
   renderKingdom();
   panel();
   if(focus) $(view).querySelector("h1").focus();
@@ -38,6 +39,8 @@ function renderKingdom(){
   $("kingdom-levels").textContent=LEVELS.filter(level=>done[level.id]).length+" / "+LEVELS.length;
   $("kingdom-stars").textContent=stars+" / "+LEVELS.length*3;
   $("kingdom-puzzles").textContent=extra.puzzles;
+  const streak=dailyStreak(dailyDate(),extra.daily);
+  $("kingdom-streak").textContent=streak+(streak===1?" day":" days");
   $("board").dataset.theme=extra.theme;
   $("themes").replaceChildren(...THEMES.map(theme=>{
     const b=document.createElement("button");
