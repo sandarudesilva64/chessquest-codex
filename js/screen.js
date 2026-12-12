@@ -6,10 +6,18 @@ let stats=blank();
 const stat=()=>helped||!current||current.kind!=="level"?null:stats[current.k];
 
 // what = {kind:"level",k} | {kind:"puzzle"} | {kind:"play",depth}
+function puzzleFor(what){
+  if(what.day) return dailyPuzzle(what.day);
+  if(what.mode==="mate"){
+    const lesson=LEVELS.find(level=>level.id==="mate");
+    return {...lesson,title:"Checkmate practice"};
+  }
+  return makePuzzle(Math.random,what.mode);
+}
 function openGame(what){
   ctrl&&ctrl.close&&ctrl.close();
   current=what;helped=false;last=null;
-  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle(Math.random,what.mode)):
+  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
     {type:"game",depth:what.depth,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
      text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
@@ -20,7 +28,9 @@ function openGame(what){
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
   $("tomap").onclick=()=>showHome(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
-  const board=$("board");board.style.setProperty("--n",ctrl.size);board.replaceChildren();
+  const board=$("board");board.dataset.flipped="false";
+  $("move-history").open=false;
+  board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
     const button=document.createElement("button");
     button.type="button";button.id="sq"+i;
@@ -28,7 +38,9 @@ function openGame(what){
     button.onclick=()=>tap(i);
     button.onfocus=()=>cells.forEach((cell,index)=>cell.tabIndex=index===i?0:-1);
     button.onkeydown=event=>{
-      const next=adjacentSquare(i,ctrl.size,event.key);
+      const reversed={ArrowLeft:"ArrowRight",ArrowRight:"ArrowLeft",ArrowUp:"ArrowDown",ArrowDown:"ArrowUp"};
+      const key=board.dataset.flipped==="true"?reversed[event.key]:event.key;
+      const next=adjacentSquare(i,ctrl.size,key);
       if(next===null) return;
       event.preventDefault();
       cells[next].focus();
@@ -64,6 +76,21 @@ function draw(moved){
     b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   $("count").textContent=v.count;
+  const fullMatch=current.kind==="play";
+  $("flip-board").hidden=!fullMatch;
+  $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
+  $("move-history").hidden=!fullMatch;
+  if(fullMatch){
+    const history=ctrl.history();
+    const rows=[];
+    for(let i=0;i<history.length;i+=2){
+      const row=document.createElement("li");
+      row.textContent=[history[i],history[i+1]].filter(Boolean).join("   ");
+      rows.push(row);
+    }
+    $("move-list").replaceChildren(...rows);
+    $("save-pgn").disabled=history.length===0;
+  }
   $("undo").disabled=!v.canUndo;
   $("hint").disabled=!!v.over||!!v.promotion;
   const promotion=$("promotion");
@@ -81,6 +108,7 @@ function draw(moved){
   panel();
 }
 function nextStep(v){
+  if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>showHome("puzzles")]:null;
   if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,guided:current.guided,local:current.local})];
@@ -92,7 +120,10 @@ function after(r){
   if(!r) return;
   if(r.stars&&!helped){
     if(current.kind==="level") saveStars(LEVELS[current.k].id,r.stars);
-    if(current.kind==="puzzle"){extra.puzzles++;store();}
+    if(current.kind==="puzzle"&&(!current.day||!extra.daily.includes(current.day))){
+      if(current.day) extra.daily.push(current.day);
+      extra.puzzles++;store();
+    }
     r={...r,msg:r.msg+(current.kind==="level"?" "+"★".repeat(r.stars)+"☆".repeat(3-r.stars):"")};
   }
   const s=stat(), v=ctrl.view();
@@ -111,6 +142,17 @@ function tap(i){
 }
 function setupButtons(){
   $("owl").innerHTML=OWL;
+  $("flip-board").onclick=()=>{
+    const board=$("board");
+    board.dataset.flipped=String(board.dataset.flipped!=="true");
+    $("flip-board").setAttribute("aria-pressed",board.dataset.flipped);
+  };
+  $("save-pgn").onclick=()=>{
+    const url=URL.createObjectURL(new Blob([ctrl.pgn()],{type:"application/x-chess-pgn"}));
+    const link=document.createElement("a");
+    link.href=url;link.download="chessquest-match.pgn";link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   $("cancel-promotion").onclick=()=>after(ctrl?.cancelPromotion?.());
   $("promotion").querySelector("select").onchange=event=>{
     if(event.target.value) after(ctrl?.promote?.(event.target.value));
