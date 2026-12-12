@@ -25,8 +25,9 @@ function openGame(what){
   ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
   const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
   setMenu(null);$("game").hidden=false;
+  setAddress(parent+"-game");
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
-  $("tomap").onclick=()=>showHome(parent);
+  $("tomap").onclick=()=>go(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const board=$("board");board.dataset.flipped="false";
   $("move-history").open=false;
@@ -110,6 +111,7 @@ function draw(moved){
     $("save-pgn").disabled=history.length===0;
   }
   $("undo").disabled=!v.canUndo;
+  $("hint").hidden=!!current.local;
   $("hint").disabled=!!v.over||!!v.promotion;
   const promotion=$("promotion");
   const picker=promotion.querySelector("select");
@@ -126,12 +128,12 @@ function draw(moved){
   panel();
 }
 function nextStep(v){
-  if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>showHome("puzzles")]:null;
+  if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>go("puzzles")]:null;
   if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;
-  return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>showHome("adventure")];
+  return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>go("adventure")];
 }
 // apply what the controller reported
 function after(r){

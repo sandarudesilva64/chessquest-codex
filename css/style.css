@@ -78,6 +78,7 @@ main{max-width:880px;padding-block:clamp(14px,4vw,32px)}
 .mode-links strong,.mode-links span{display:block}
 .mode-links span{font-size:.9rem;color:var(--muted)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1[tabindex="-1"]:focus{outline:none}
 #adventure #path{width:100%;max-width:460px;flex-direction:column;gap:18px}
 #adventure #path li+li::after{top:auto;bottom:100%;height:18px}
 

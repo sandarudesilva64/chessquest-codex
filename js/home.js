@@ -20,7 +20,7 @@ function showHome(view="home",focus=true){
   $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
   $("continue").textContent=next<0?"Replay adventure":next===0?"Start adventure":"Continue adventure";
-  $("continue").onclick=()=>next<0?showHome("adventure"):openGame({kind:"level",k:next});
+  $("continue").onclick=()=>next<0?go("adventure"):openGame({kind:"level",k:next});
   $("path").replaceChildren(...LEVELS.map((l,k)=>{
     const li=document.createElement("li"), b=document.createElement("button"), open=unlocked(LEVELS,done,k), got=done[l.id];
     b.innerHTML="<b>"+(k+1)+"</b><span>"+l.title+"<small>"+(got?"★".repeat(got)+"☆".repeat(3-got):open?"Play":"Finish level "+k+" to unlock")+"</small></span>";
@@ -67,6 +67,16 @@ function renderKingdom(){
   }));
 }
 
+// Each page has an address (#adventure, #play ...), so refresh and the browser's Back button work.
+// "settings" uses #options because some hosts reserve #settings. An open game adds "-game".
+let address=location.hash.slice(1);
+const addressOf=view=>view==="settings"?"options":view;
+const viewOf=name=>{const view=name.replace(/-game$/,"");return view==="options"?"settings":view;};
+function setAddress(name){
+  address=name;
+  if(location.hash.slice(1)!==name) location.hash=name;
+}
+function go(view){showHome(view);setAddress(addressOf(view));}
 document.querySelectorAll("[data-view]").forEach(button=>{
-  button.addEventListener("click",()=>showHome(button.dataset.view));
+  button.addEventListener("click",()=>go(button.dataset.view));
 });
