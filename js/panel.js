@@ -20,6 +20,7 @@ const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
 mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
 labelMutes();
+$("guided-match").onclick=()=>openGame({kind:"play",depth:1,guided:true});
 $("puzzle").onclick=()=>openGame({kind:"puzzle"});
 [1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d}));
 setupButtons();
