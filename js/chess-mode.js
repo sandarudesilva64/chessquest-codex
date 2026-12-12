@@ -74,11 +74,16 @@ function chessGame(l,redraw){
       if(picked===null) return {sound:"no",msg:l.local?"Select a "+turnName().toLowerCase()+" piece first.":"Tap one of your white pieces first."};
       if(!legal().includes(i)) return {sound:"no",msg:"You can't move there."};
       const from=SQUARES[picked],to=SQUARES[i];
-      if(l.local&&game.moves({square:from,verbose:true}).some(move=>move.to===to&&move.promotion)){
+      if(game.moves({square:from,verbose:true}).some(move=>move.to===to&&move.promotion)){
         pending={from,to};
         return {msg:"Choose a piece to promote your pawn."};
       }
       return make({from,to,promotion:"q"});
+    },
+    cancelPromotion(){
+      if(!pending) return null;
+      pending=null;
+      return {msg:"Choose another square or piece."};
     },
     promote(piece){
       if(!pending||!["q","r","b","n"].includes(piece)) return null;
@@ -94,7 +99,7 @@ function chessGame(l,redraw){
       picked=SQUARES.indexOf(m.from);shown=SQUARES.indexOf(m.to);
       return {sound:"hint",msg:l.guided?"Ollie: Try "+m.from+" to "+m.to+". The destination has a gold border.":"Try the square with the gold border."};
     },
-    undo(){if(!pending){game.undo();if(!l.local&&game.turn()==="b")game.undo();}pending=null;over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
+    undo(){if(pending) return this.cancelPromotion();game.undo();if(!l.local&&game.turn()==="b")game.undo();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return over||busy||pending?null:make(best());},
     status(){return over?"Game finished.":"Use Play best move to step through.";},
     close(){closed=true;}
