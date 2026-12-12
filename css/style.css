@@ -120,7 +120,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #move-list{max-height:9rem;overflow:auto;padding-inline-start:28px;font-variant-numeric:tabular-nums;white-space:pre-wrap}
 #move-history button{font-size:.9rem}
 
-#time-control{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:8px;padding:8px;min-height:44px}
+.time-control{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:8px;padding:8px;min-height:44px}
 .game-clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex-basis:100%}
 .game-clocks div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:7px 10px;border:2px solid transparent;border-radius:10px;background:var(--panel)}
 .game-clocks [data-active]{border-color:var(--accent)}
