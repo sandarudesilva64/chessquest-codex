@@ -1,6 +1,11 @@
 // The home screen: adventure map, puzzles, free play and board colours
-const THEMES=[["forest","Forest",0],["desert","Desert",8],["night","Night",18]];
-const menuViews=["home","adventure","puzzles","play","settings"];
+const THEMES=[
+  {id:"forest",name:"Forest",stars:0},
+  {id:"desert",name:"Desert",stars:8},
+  {id:"night",name:"Night",stars:18},
+  {id:"coast",name:"Coast",puzzles:5}
+];
+const menuViews=["home","adventure","puzzles","play","kingdom","settings"];
 function setMenu(view){
   for(const id of menuViews) $(id).hidden=id!==view;
   document.querySelectorAll(".site-header [data-view]").forEach(button=>{
@@ -23,16 +28,40 @@ function showHome(view="home",focus=true){
     b.onclick=()=>openGame({kind:"level",k});
     li.appendChild(b);return li;
   }));
-  $("themes").replaceChildren(...THEMES.map(([id,name,need])=>{
-    const b=document.createElement("button"), open=totalStars()>=need;
-    b.textContent=open?name:name+" (★ "+need+")";b.disabled=!open;
-    b.setAttribute("aria-pressed",extra.theme===id);
-    b.onclick=()=>{extra.theme=id;store();showHome("settings",false);$("themes").children[THEMES.findIndex(theme=>theme[0]===id)].focus();};
-    return b;
-  }));
-  $("board").dataset.theme=extra.theme;
+  renderKingdom();
   panel();
   if(focus) $(view).querySelector("h1").focus();
+}
+
+function renderKingdom(){
+  const stars=totalStars();
+  $("kingdom-levels").textContent=LEVELS.filter(level=>done[level.id]).length+" / "+LEVELS.length;
+  $("kingdom-stars").textContent=stars+" / "+LEVELS.length*3;
+  $("kingdom-puzzles").textContent=extra.puzzles;
+  $("board").dataset.theme=extra.theme;
+  $("themes").replaceChildren(...THEMES.map(theme=>{
+    const b=document.createElement("button");
+    const usesPuzzles=theme.puzzles!==undefined;
+    const needed=usesPuzzles?theme.puzzles:theme.stars;
+    const earned=usesPuzzles?extra.puzzles:stars;
+    const chosen=extra.theme===theme.id;
+    b.disabled=earned<needed;
+    b.setAttribute("aria-pressed",String(chosen));
+    const swatch=document.createElement("span");
+    swatch.className="theme-swatch";swatch.dataset.theme=theme.id;
+    swatch.setAttribute("aria-hidden","true");
+    const title=document.createElement("strong");title.textContent=theme.name;
+    const status=document.createElement("span");
+    status.textContent=chosen?"Equipped":b.disabled
+      ? (needed-earned)+" more "+(usesPuzzles?(needed-earned===1?"puzzle":"puzzles"):(needed-earned===1?"star":"stars"))+" to unlock"
+      : "Equip theme";
+    b.append(swatch,title,status);
+    b.onclick=()=>{
+      extra.theme=theme.id;store();renderKingdom();
+      $("themes").children[THEMES.indexOf(theme)].focus();
+    };
+    return b;
+  }));
 }
 
 document.querySelectorAll("[data-view]").forEach(button=>{
