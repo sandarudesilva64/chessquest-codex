@@ -150,3 +150,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .game-clocks [data-active]{border-color:var(--accent)}
 .game-clocks time{font:800 1.3rem var(--display);font-variant-numeric:tabular-nums}
 .game-clocks [data-low] time{color:var(--danger)}
+
+#room-code{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:8px;padding:8px;width:15ch;min-height:44px}
+#room-tools{flex-basis:100%}
+#room-details,#room-feedback{flex-basis:100%;overflow-wrap:anywhere}
