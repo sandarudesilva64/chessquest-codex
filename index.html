@@ -35,8 +35,12 @@
   </section>
   <section id="puzzles" class="menu-view" aria-labelledby="puzzles-title" hidden>
     <h1 id="puzzles-title" tabindex="-1">Puzzles</h1>
-    <p>Capture all three pawns with one piece on a new board each time.</p>
-    <div class="row"><button id="puzzle" class="primary">Start a puzzle</button></div>
+    <p>Choose a challenge. Each mode generates a new board you can replay or skip.</p>
+    <div class="mode-links">
+      <button data-puzzle="capture"><strong>Capture the guards</strong><span>Take all three pawns with one piece</span></button>
+      <button data-puzzle="escape"><strong>Reach the flag</strong><span>Guide your king past guarded squares</span></button>
+      <button data-puzzle="protect"><strong>Protect your team</strong><span>Keep both heroes safe against advancing pawns</span></button>
+    </div>
   </section>
   <section id="play" class="menu-view" aria-labelledby="play-title" hidden>
     <h1 id="play-title" tabindex="-1">Play the computer</h1>
