@@ -14,7 +14,18 @@ LEVELS.forEach((l,k)=>{
   }
 });
 let seed=7; const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
-check([...Array(50)].every(()=>{const l=makePuzzle(random);return solve(l,setup(l));}),"50 random puzzles can all be won");
+for(const [mode,goalMatches] of [
+  ["capture",l=>!l.goal&&!l.moving],
+  ["escape",l=>l.goal==="flag"&&l.safe],
+  ["protect",l=>l.moving&&setup(l).mine.length===2]
+]){
+  const playable=l=>{
+    const initial=setup(l), path=solve(l,initial);
+    return goalMatches(l)&&!!path&&path.reduce((state,move)=>play(l,state,move),initial).over==="win";
+  };
+  check(Array.from({length:20},()=>makePuzzle(random,mode)).every(playable),mode+" puzzles are playable");
+  check(playable(makePuzzle(()=>0,mode)),mode+" generation terminates with a constant RNG");
+}
 [1,2,3].forEach(d=>check(!!bestMove(new Chess(),d),"computer finds a move at strength "+d));
 check(bestMove(new Chess("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"),2).san==="Rd8#","computer takes a checkmate when it has one");
 check(P.unlocked(LEVELS,{},0)&&!P.unlocked(LEVELS,{},1)&&P.unlocked(LEVELS,{escape:1},1),"levels unlock in order");
