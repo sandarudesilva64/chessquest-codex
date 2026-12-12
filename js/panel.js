@@ -1,33 +1,28 @@
-// Test panel (tap the title five times), then start the game
-// numbers for the level being played
-function solution(){
-  if($("game").hidden){$("left").textContent="Pick a level.";return false;}
-  const l=LEVELS[level];
-  let n=0,st=state;
-  while(!st.over){const t=hint(l,st);if(t===null)break;st=play(l,st,t);n++;}
-  $("left").textContent=state.over?"Level finished.":st.over==="win"?"Fastest win from here: "+n+(n===1?" move.":" moves."):"No way to win from here.";
-  return !state.over&&st.over==="win";
-}
+// Test panel (tap a title five times), then start the app
 function panel(){
   if($("admin").hidden)return;
-  $("step").disabled=$("solve").disabled=!solution();
+  $("left").textContent=ctrl?ctrl.status():"Pick a level.";
+  $("step").disabled=$("solve").disabled=!ctrl||!!ctrl.view().over;
   $("stats").innerHTML=stats.map((x,k)=>"<tr><td>"+[k+1,x.moves,x.hints,x.undos,x.restarts,x.losses,x.won?Math.round(x.ms/1000)+"s":"-",x.won?"Yes":"No"].join("</td><td>")+"</td></tr>").join("");
 }
-function auto(){const t=hint(LEVELS[level],state);if(t===null)return false;helped=true;history.push(state);state=play(LEVELS[level],state,t);
-  $("msg").textContent=state.over==="win"?"Won by the test panel.":"Moved by the test panel.";draw(true);moveSound();return !state.over;}
+function auto(){helped=true;const r=ctrl&&ctrl.auto();if(r)after({...r,msg:r.msg+" (test panel)"});return !!r;}
 function show(on){$("admin").hidden=!on;panel();}
-[...$("jump").children].forEach((b,k)=>b.onclick=()=>load(k));
+LEVELS.forEach((l,k)=>{const b=document.createElement("button");b.textContent=k+1;b.title=l.title;b.onclick=()=>openGame({kind:"level",k});$("jump").appendChild(b);});
 $("step").onclick=auto;
-$("solve").onclick=()=>{const go=()=>{if(!$("game").hidden&&auto())setTimeout(go,350);};go();}; // one move at a time, so each can be seen and heard
+$("solve").onclick=()=>{const target=ctrl;let n=0;const go=()=>{if(ctrl!==target||ctrl.view().over||n++>200)return;auto();setTimeout(go,450);};go();};
 $("close").onclick=()=>show(false);
-$("newtester").onclick=()=>{stats=blank();clearProgress();showMap();};
+$("unlock").onclick=()=>{LEVELS.forEach(l=>saveStars(l.id,3));showHome();};
+$("newtester").onclick=()=>{stats=blank();clearProgress();showHome();};
 let taps=0,timer;
-const secretTap=()=>{clearTimeout(timer);timer=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;show($("admin").hidden);}};
-$("title").onclick=$("maptitle").onclick=secretTap;
+$("title").onclick=$("hometitle").onclick=()=>{clearTimeout(timer);timer=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;show($("admin").hidden);}};
 addEventListener("hashchange",()=>show(location.hash==="#admin"));
 const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
-mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");}); // the beep confirms sound works
+mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
 labelMutes();
-showMap();
+$("puzzle").onclick=()=>openGame({kind:"puzzle"});
+[1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d}));
+setupButtons();
+loadProgress(LEVELS);
+showHome();
 show(location.hash==="#admin");

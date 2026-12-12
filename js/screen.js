@@ -1,0 +1,78 @@
+// The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
+const $=id=>document.getElementById(id);
+let ctrl=null, current=null, cells=[], helped=false, last=null;
+const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
+let stats=blank();
+const stat=()=>helped||!current||current.kind!=="level"?null:stats[current.k];
+
+// what = {kind:"level",k} | {kind:"puzzle"} | {kind:"play",depth}
+function openGame(what){
+  ctrl&&ctrl.close&&ctrl.close();
+  current=what;helped=false;last=null;
+  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||makePuzzle()):
+    {type:"game",depth:what.depth,title:"Play the computer",text:"A full game of chess. You are white.",start:"Good luck! You move first.",
+     win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
+  ctrl=l.type?chessGame(l,after):miniGame(l);
+  $("home").hidden=true;$("game").hidden=false;
+  $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
+  const board=$("board");board.style.setProperty("--n",ctrl.size);board.replaceChildren();
+  cells=[...Array(ctrl.size*ctrl.size)].map((_,i)=>{const b=document.createElement("button");b.onclick=()=>tap(i);b.id="sq"+i;board.appendChild(b);return b;});
+  draw();
+}
+function draw(moved){
+  const v=ctrl.view(), size=ctrl.size;
+  cells.forEach((b,i)=>{
+    const p=v.pieces[i], tree=v.trees.includes(i), legal=v.legal.includes(i);
+    b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(v.risk.includes(i)?" risk":"")+(v.selected===i?" sel":"")+(v.shown===i?" hint":"");
+    const html=p?piece(p.t,p.white):tree?TREE:v.flag===i?FLAG:"";
+    if(b.dataset.html!==html){const arrived=moved&&p&&b.dataset.ready;
+      if(arrived&&b.dataset.html&&p) b.classList.add("pop");
+      b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
+    b.dataset.ready=1;
+    const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
+    b.setAttribute("aria-label","Row "+(Math.floor(i/size)+1)+", column "+(i%size+1)+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":""));
+  });
+  $("count").textContent=v.count;
+  $("undo").disabled=!v.canUndo;
+  $("hint").disabled=!!v.over;
+  const next=nextStep(v);
+  $("next").hidden=!next;
+  if(next){$("next").textContent=next[0];$("next").onclick=next[1];}
+  panel();
+}
+function nextStep(v){
+  if(current.kind==="puzzle") return v.over==="win"?["Next puzzle",()=>openGame({kind:"puzzle"})]:["Skip puzzle",()=>openGame({kind:"puzzle"})];
+  if(!v.over) return null;
+  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth})];
+  if(v.over!=="win") return null;
+  return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",showHome];
+}
+// apply what the controller reported
+function after(r){
+  if(!r) return;
+  if(r.stars&&!helped){
+    if(current.kind==="level") saveStars(LEVELS[current.k].id,r.stars);
+    if(current.kind==="puzzle"){extra.puzzles++;store();}
+    r={...r,msg:r.msg+(current.kind==="level"?" "+"★".repeat(r.stars)+"☆".repeat(3-r.stars):"")};
+  }
+  const s=stat(), v=ctrl.view();
+  if(s&&v.over&&v.over!==last){
+    if(v.over==="win"){if(!s.won)s.ms=Date.now()-s.since;s.won=true;} else s.losses++;
+  }
+  last=v.over;
+  if(r.msg) $("msg").textContent=r.msg;
+  draw(true);
+  if(r.sound) sound(r.sound);
+}
+function tap(i){
+  const r=ctrl.tap(i), s=stat();
+  if(r&&r.moved&&s){s.moves++;if(!s.since)s.since=Date.now();}
+  after(r);
+}
+function setupButtons(){
+  $("owl").innerHTML=OWL;
+  $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
+  $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
+  $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;openGame(current);};
+  $("tomap").onclick=()=>showHome();
+}

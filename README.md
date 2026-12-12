@@ -3,26 +3,31 @@
 A beginner chess adventure in plain HTML, CSS and JavaScript. No install or build step:
 open `index.html` in a browser.
 
+## What's in the game
+- 11 adventure levels: every piece, a team battle, checkmate and a final boss
+- Stars for each level, and board colours unlocked by stars
+- Endless puzzles
+- Full chess against the computer (easy, medium, hard)
+- Hints, take back, sounds, saved progress
+
 ## Files
 | File | What it holds |
 |---|---|
-| `js/levels.js` | Levels, drawn as text maps |
-| `js/rules.js` | Movement, pawn behaviour, hints |
-| `js/map.js` | Level map |
-| `js/progress.js` | Saved progress and unlocking |
-| `js/game.js` | Board, buttons, messages |
-| `js/panel.js` | Test panel (tap the title five times) |
-| `js/sound.js` | Sound effects |
-| `js/art.js` | Pictures |
-| `css/style.css` | Look and layout |
-| `tests/levels.test.js` | `node tests/levels.test.js` checks levels and unlocking |
+| `js/levels.js` | The adventure levels (edit these to change the game) |
+| `js/rules.js` | Rules for the small 6x6 levels, and the solver |
+| `js/puzzles.js` | Random puzzle generator |
+| `js/mini.js` | Playing a small level |
+| `js/chess-mode.js` | Playing on the full board |
+| `js/ai.js` | The computer opponent |
+| `js/screen.js` | Board and buttons |
+| `js/home.js` | Home screen and level map |
+| `js/progress.js` | Saved stars |
+| `js/sound.js`, `js/art.js` | Sounds and pictures |
+| `js/panel.js` | Test panel (tap a title five times) |
+| `js/vendor/chess.js` | Chess rules library by Jeff Hlywa (BSD licence, see `chess.LICENSE`) |
 
-## Roadmap
-1. Done: three knight levels, hints, test panel, sound
-2. Done: level map and saved progress
-3. Rook and bishop levels (needs new movement rules)
-4. A first small battle with more than one of your pieces
-5. Test with real beginners, then decide what comes next
+## Check your changes
+`node tests/levels.test.js` confirms every level can still be won.
 
-## Rule for changes
-Run the test after editing a level or a rule.
+## Not built yet
+Online multiplayer, accounts, advertising. These need a server or a public website.

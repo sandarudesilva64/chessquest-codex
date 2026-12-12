@@ -1,43 +1,64 @@
-// To add a level, copy a block and edit it. The map is 6 rows of 6 squares:
-//   N = your knight   p = pawn   T = tree   F = flag (exit)   . = empty
+// The adventure, in order.
+// Small levels use a 6x6 map. CAPITALS are yours: K Q R B N P. small letters are enemies.
+//   T = tree   F = flag   . = empty
+//   goal:"flag" = reach the flag, otherwise capture every enemy
+//   moving:true = enemy pawns advance and capture     safe:true = you may not step onto an attacked square
 // id is used to save progress, so give each level its own and never change it.
-// moving:true means the pawns move and can capture you.
 const LEVELS=[
- {id:"escape", title:"Out of the forest",
-  goal:"Your knight is lost. Get it to the flag. Trees block a square, but the knight can jump over them.",
-  start:"Tap an orange dot to move.",
+ {id:"escape",title:"Out of the forest",goal:"flag",
+  text:"Your knight is lost. Get it to the flag. Trees block a square, but the knight can jump over them.",
+  start:"Hello! I'm Ollie. Tap an orange dot to move your knight.",
   win:"You escaped. Did you notice the L shape of each jump?",
-  map:[".T...F",
-       "T..T..",
-       "..T...",
-       ".T..T.",
-       "...T..",
-       "N...T."]},
- {id:"guards", title:"The sleeping guards",
-  goal:"Capture all three guards by landing on them. They are asleep, so they will not move.",
+  map:[".T...F","T..T..","..T...",".T..T.","...T..","N...T."]},
+ {id:"guards",title:"The sleeping guards",
+  text:"Capture all three guards by landing on them. They are asleep, so they will not move.",
   start:"A ring means you can capture.",
   win:"All three captured. A knight captures where it lands.",
-  map:["p.....",
-       ".T..p.",
-       "....T.",
-       "..T...",
-       ".....p",
-       "..N..."]},
- {id:"battle", title:"Your first battle",
-  goal:"Capture all three pawns before one reaches the bottom row. They now fight back: red squares are where a pawn can capture you.",
-  start:"You move first. Then one pawn moves.",
+  map:["p.....",".T..p.","....T.","..T...",".....p","..N..."]},
+ {id:"battle",title:"Your first battle",moving:true,
+  text:"Capture all three pawns before one reaches the bottom row. Red squares are where a pawn can capture you.",
+  start:"These pawns fight back. You move first.",
   win:"You won a real chess battle.",
-  moving:true,
-  map:["......",
-       ".p.pp.",
-       "......",
-       "......",
-       "......",
-       "..N..."]}
+  map:["......",".p.pp.","......","......","......","..N..."]},
+ {id:"rook",title:"The broken fortress",
+  text:"Meet the rook. It slides in straight lines: up, down, left and right. Capture every guard.",
+  start:"The rook can go far, but it cannot pass through trees.",
+  win:"Well driven. Rooks love open lines.",
+  map:[".....p","..T...","p.....","...T..",".....p","R.T..."]},
+ {id:"bishop",title:"The hidden temple",
+  text:"Meet the bishop. It slides along diagonals. Capture every guard.",
+  start:"Watch the colour of the square your bishop stands on.",
+  win:"A bishop never leaves its colour.",
+  map:[".p....","......","...p..","..T...",".....p","B....."]},
+ {id:"queen",title:"The queen's charge",
+  text:"The queen moves like a rook and a bishop together. Capture every guard.",
+  start:"This is the strongest piece you have.",
+  win:"What power! Look after your queen in a real game.",
+  map:["p....p","..TT..","......",".p..T.","......","..Q.p."]},
+ {id:"king",title:"The careful king",goal:"flag",safe:true,
+  text:"The king steps one square. It may never walk into danger: red squares are watched by the enemy. Reach the flag.",
+  start:"Slowly now. Only the safe squares are offered.",
+  win:"Safe and sound. Protecting the king matters most.",
+  map:[".....F","r..T..","......","..T...","......","K....b"]},
+ {id:"pawn",title:"The brave pawn",goal:"flag",
+  text:"A pawn walks one square forward, but captures one square diagonally. Reach the flag.",
+  start:"Small steps. No going back.",
+  win:"A pawn that reaches the far side can become a queen.",
+  map:["..F...","..p...","...p..","......","..p...",".P...."]},
+ {id:"team",title:"Two heroes",moving:true,
+  text:"Command a rook and a knight together. Capture all four pawns without losing either hero.",
+  start:"Tap a hero first, then tap where it should go.",
+  win:"Teamwork! Pieces are stronger together.",
+  map:["......",".pppp.","......","......","......",".R..N."]},
+ {id:"mate",title:"Checkmate!",type:"mate",
+  text:"Attack the king so it cannot escape, block or capture. That is checkmate. Find it in one move.",
+  start:"Three puzzles on a full board. Which move traps the black king?",
+  win:"Three checkmates. Now you know how games are won.",
+  fens:["6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1","7k/8/6K1/8/8/8/8/1Q6 w - - 0 1","6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1"]},
+ {id:"boss",title:"The dark king",type:"game",depth:1,
+  text:"Your first full battle. You have a whole army and the dark king has only a few defenders. Checkmate him.",
+  start:"Use everything you have learned.",
+  win:"You defeated the dark king. You are a chess player now.",
+  fen:"1n2k3/2pppp2/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1"}
 ];
-// turn each map into square numbers (0 = top left)
-for(const l of LEVELS){
-  const squares=l.map.join("").split(""), all=c=>squares.flatMap((x,i)=>x===c?[i]:[]);
-  l.knight=all("N")[0]; l.exit=all("F")[0]; l.trees=all("T"); l.foes=all("p");
-}
 if(typeof module!=="undefined") module.exports=LEVELS;

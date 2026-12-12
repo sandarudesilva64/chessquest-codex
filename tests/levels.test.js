@@ -1,19 +1,22 @@
 // Run with: node tests/levels.test.js
-// Checks that every level is set up correctly and can be won.
-const LEVELS=require("../js/levels.js"), rules=require("../js/rules.js");
+const LEVELS=require("../js/levels.js"), rules=require("../js/rules.js"), {Chess}=require("../js/vendor/chess.js");
 Object.assign(globalThis,rules);
+const {makePuzzle}=require("../js/puzzles.js"), {bestMove}=require("../js/ai.js"), P=require("../js/progress.js");
 let failed=false;
+const check=(ok,name)=>{if(!ok)failed=true;console.log((ok?"PASS ":"FAIL ")+name);};
 LEVELS.forEach((l,k)=>{
-  const shaped=l.map.length===N&&l.map.every(r=>r.length===N)&&l.map.join("").split("N").length===2;
-  let s=shaped?fresh(l):null, moves=0;
-  while(s&&!s.over&&moves<100){const t=hint(l,s);if(t===null)break;s=play(l,s,t);moves++;}
-  const ok=s&&s.over==="win";
-  if(!ok) failed=true;
-  console.log(`${ok?"PASS":"FAIL"} level ${k+1} "${l.title}"`+(ok?`: can be won in ${moves} moves`:""));
+  const name=`level ${k+1} "${l.title}"`;
+  if(l.type==="mate") l.fens.forEach((f,i)=>{const g=new Chess(f);check(g.moves().some(m=>m.endsWith("#")),`${name} puzzle ${i+1} has a mate in one`);});
+  else if(l.type==="game") check(new Chess().validate_fen(l.fen).valid,name+" has a valid position");
+  else{
+    const path=l.map.length===6&&l.map.every(r=>r.length===6)&&solve(l,setup(l));
+    check(!!path,name+(path?`: can be won in ${path.length} moves`:""));
+  }
 });
-const P=require("../js/progress.js");
-const unlockOk=P.unlocked(LEVELS,{},0)&&!P.unlocked(LEVELS,{},1)&&P.unlocked(LEVELS,{escape:6},1)&&!P.unlocked(LEVELS,{escape:6},2);
-const bestOk=P.withWin(P.withWin({},"escape",9),"escape",6).escape===6&&P.withWin({escape:6},"escape",9).escape===6;
-if(!unlockOk||!bestOk) failed=true;
-console.log(`${unlockOk&&bestOk?"PASS":"FAIL"} unlocking and best scores`);
+let seed=7; const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
+check([...Array(50)].every(()=>{const l=makePuzzle(random);return solve(l,setup(l));}),"50 random puzzles can all be won");
+[1,2,3].forEach(d=>check(!!bestMove(new Chess(),d),"computer finds a move at strength "+d));
+check(bestMove(new Chess("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"),2).san==="Rd8#","computer takes a checkmate when it has one");
+check(P.unlocked(LEVELS,{},0)&&!P.unlocked(LEVELS,{},1)&&P.unlocked(LEVELS,{escape:1},1),"levels unlock in order");
+check(P.rate(0)===3&&P.rate(2)===2&&P.rate(5)===1&&P.withStars({a:3},"a",1).a===3,"stars");
 process.exit(failed?1:0);
