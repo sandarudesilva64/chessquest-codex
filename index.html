@@ -7,21 +7,51 @@
 <link rel="stylesheet" href="css/style.css">
 
 <main>
-  <section id="home" aria-label="Home">
-    <h1 id="hometitle">ChessQuest</h1>
-    <p id="summary"></p>
-    <h2>Adventure</h2>
+  <header class="site-header">
+    <button class="brand" data-view="home"><span aria-hidden="true">♞</span> ChessQuest</button>
+    <nav class="site-nav" aria-label="Main navigation">
+      <button data-view="adventure">Adventure</button>
+      <button data-view="puzzles">Puzzles</button>
+      <button data-view="play">Play</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+  </header>
+  <section id="home" class="menu-view" aria-labelledby="hometitle">
+    <div class="hero">
+      <h1 id="hometitle" tabindex="-1">Your chess adventure</h1>
+      <p>Learn each piece with Ollie, escape the forest, and challenge the Dark King.</p>
+      <div class="row"><button id="continue" class="primary">Start adventure</button></div>
+      <p id="summary" class="progress"></p>
+    </div>
+    <div class="mode-links">
+      <button data-view="adventure"><strong>Adventure map</strong><span>See your levels and stars</span></button>
+      <button data-view="puzzles"><strong>Puzzles</strong><span>Practice with a new challenge</span></button>
+      <button data-view="play"><strong>Play the computer</strong><span>Try a full chess match</span></button>
+    </div>
+  </section>
+  <section id="adventure" class="menu-view" aria-labelledby="adventure-title" hidden>
+    <h1 id="adventure-title" tabindex="-1">Adventure map</h1>
     <ol id="path"></ol>
-    <h2>Puzzles</h2>
-    <div class="row"><button id="puzzle" class="primary">Solve endless puzzles</button></div>
-    <h2>Play the computer</h2>
+  </section>
+  <section id="puzzles" class="menu-view" aria-labelledby="puzzles-title" hidden>
+    <h1 id="puzzles-title" tabindex="-1">Puzzles</h1>
+    <p>Capture all three pawns with one piece on a new board each time.</p>
+    <div class="row"><button id="puzzle" class="primary">Start a puzzle</button></div>
+  </section>
+  <section id="play" class="menu-view" aria-labelledby="play-title" hidden>
+    <h1 id="play-title" tabindex="-1">Play the computer</h1>
+    <p>Choose a difficulty for a full game. You play White and move first.</p>
     <div class="row"><button id="play1">Easy</button><button id="play2">Medium</button><button id="play3">Hard</button></div>
+  </section>
+  <section id="settings" class="menu-view" aria-labelledby="settings-title" hidden>
+    <h1 id="settings-title" tabindex="-1">Settings</h1>
     <h2>Board colours</h2>
     <div class="row" id="themes"></div>
+    <h2>Audio</h2>
     <div class="row"><button class="mute">Sound: on</button></div>
   </section>
   <section id="game" hidden>
-  <h1 id="title"></h1>
+  <h1 id="title" tabindex="-1"></h1>
   <p id="goal"></p>
   <div id="board"></div>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>

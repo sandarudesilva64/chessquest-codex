@@ -13,11 +13,15 @@ function openGame(what){
     {type:"game",depth:what.depth,title:"Play the computer",text:"A full game of chess. You are white.",start:"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
   ctrl=l.type?chessGame(l,after):miniGame(l);
-  $("home").hidden=true;$("game").hidden=false;
+  const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
+  setMenu(null);$("game").hidden=false;
+  $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
+  $("tomap").onclick=()=>showHome(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const board=$("board");board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=[...Array(ctrl.size*ctrl.size)].map((_,i)=>{const b=document.createElement("button");b.onclick=()=>tap(i);b.id="sq"+i;board.appendChild(b);return b;});
   draw();
+  $("title").focus();
 }
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
@@ -45,7 +49,7 @@ function nextStep(v){
   if(!v.over) return null;
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth})];
   if(v.over!=="win") return null;
-  return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",showHome];
+  return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>showHome("adventure")];
 }
 // apply what the controller reported
 function after(r){
@@ -74,5 +78,4 @@ function setupButtons(){
   $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
   $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;openGame(current);};
-  $("tomap").onclick=()=>showHome();
 }
