@@ -20,7 +20,8 @@ function state(code, room, side) {
     ? { type: "checkmate", winner: game.turn() === "w" ? "b" : "w" }
     : game.in_draw() ? { type: "draw" } : null);
   return { code, side, ready: Boolean(room.black), revision: room.revision,
-    moves: room.moves, turn: game.turn(), ending };
+    moves: room.moves, turn: game.turn(), ending, round: room.round || 1,
+    rematch: room.rematch || [] };
 }
 
 export async function handleRoom(request, store, now = Date.now()) {
@@ -62,6 +63,15 @@ export async function handleRoom(request, store, now = Date.now()) {
   if (!side) return fail(403, "Join this room before playing.");
   const current = state(code, room, side);
   if (action === "state") return result(200, current);
+  if (action === "rematch") {
+    if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
+    if (current.rematch.includes(side)) return result(200, current);
+    if (current.rematch.length) {
+      return save({ ...room, white: room.black, black: room.white, moves: [], ending: null,
+        round: current.round + 1, rematch: [] }, side === "w" ? "b" : "w");
+    }
+    return save({ ...room, rematch: [side] }, side);
+  }
   if (!["move", "resign"].includes(action)) return fail(400, "Unknown room action.");
   if (!current.ready || current.ending || input.revision !== current.revision)
     return fail(409, "The match changed or is unavailable.");
