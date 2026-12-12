@@ -15,7 +15,8 @@ function computerThreat(game){
 const answers=(move,need)=>(move.piece==="k"?"move":move.captured?"capture":"block")===need;
 function chessGame(l,redraw,updateClock=()=>{}){
   let part=0, game=new Chess(l.lessons?l.lessons[0].fen:l.fens?l.fens[0]:l.fen), picked=null, shown=null, over=null, mistakes=0, busy=false, closed=false;
-  let threat=null, pending=null;
+  let threat=null, pending=null, remote=l.online;
+  const canMoveOnline=()=>!remote||(remote.ready&&!remote.ending&&remote.side===game.turn()&&!onlinePending);
   const remaining=l.clock?.seconds?{w:l.clock.seconds*1000,b:l.clock.seconds*1000}:null;
   const clockHistory=[];
   let started=null;
@@ -96,6 +97,12 @@ function chessGame(l,redraw,updateClock=()=>{}){
   };
   // returns what happened right away; the computer replies a moment later
   function make(move){
+    if(remote){
+      if(!canMoveOnline()) return null;
+      picked=shown=null;
+      onlineAction("move",move);
+      return {msg:"Sending move…"};
+    }
     const expired=timeExpired();
     if(expired) return expired;
     const m=commitMove(move); picked=null; shown=null; threat=null;
@@ -126,11 +133,20 @@ function chessGame(l,redraw,updateClock=()=>{}){
     over=ending();
     if(!over&&!l.local&&game.turn()==="b") computerTurn(); // we left while it was thinking
   }
+  function syncOnline(state){
+    remote=state;
+    game=new Chess(l.fen);
+    state.moves.forEach(move=>game.move(move));
+    picked=shown=pending=null;
+    over=state.ending?.winner==="w"?"win":state.ending?.winner==="b"?"lost":state.ending?"draw":null;
+  }
+  if(remote) syncOnline(remote);
   const mating=()=>game.moves({verbose:true}).find(m=>{game.move(m);const x=game.in_checkmate();game.undo();return x;});
   const best=()=>l.type==="mate"?mating():l.type==="check"?game.moves({verbose:true}).find(m=>answers(m,l.lessons[part].need)):bestMove(game,2);
   return {
-    title:l.title, text:l.text, start:l.saved?"Welcome back. "+(game.turn()==="w"?"White":"Black")+" to move.":l.start, size:8,
-    isMatch:l.type==="game",
+    title:l.title, text:l.text, start:remote?onlineMatchMessage(remote):l.saved?"Welcome back. "+(game.turn()==="w"?"White":"Black")+" to move.":l.start, size:8,
+    isMatch:l.type==="game"&&!remote,
+    syncOnline,
     snapshot(){
       const clock=remaining&&{remaining:(({w,b})=>({w,b}))(clockView()),running:started!==null,history:clockHistory};
       return {moves:game.history({verbose:true}).map(({from,to,promotion})=>({from,to,promotion})),mistakes,clock};
@@ -143,13 +159,13 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const threatened=threat?SQUARES.indexOf(threat.to):-1;
       const marks={w:[],b:[]}; // the latest move by each side
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
-      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
+      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
         count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.local&&!over?" · "+turnName()+" to move":""),
         over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
     tap(i){
       const expired=timeExpired();if(expired) return expired;
-      if(over||busy||pending) return null;
+      if(over||busy||pending||!canMoveOnline()) return null;
       const p=game.get(SQUARES[i]);
       if(p&&p.color===game.turn()){picked=i;shown=null;return {sound:"hint",msg:legal().length?"Now tap where it should go.":"That piece can't move right now."};}
       if(picked===null) return {sound:"no",msg:l.local?"Select a "+turnName().toLowerCase()+" piece first.":"Tap one of your white pieces first."};
@@ -181,7 +197,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       return {sound:"hint",msg:l.guided?"Ollie: Try "+m.from+" to "+m.to+". The destination has a gold border.":"Try the square with the gold border."};
     },
     undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
-    auto(){return over||busy||pending?null:make(best());},
+    auto(){return remote||over||busy||pending?null:make(best());},
     history(){return game.history();},
     pgn(){
       const result=over==="draw"?"1/2-1/2":over==="win"?"1-0":over==="lost"?"0-1":"*";
