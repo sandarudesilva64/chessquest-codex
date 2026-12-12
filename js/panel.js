@@ -24,7 +24,7 @@ addEventListener("hashchange",()=>{
   address=name;
   if(showInvite(name)) return;
   showHome(viewOf(name));
-  if(canResume(name)) resumeMatch();
+  if(!reconnectRoute(name)&&canResume(name)) resumeMatch();
 });
 const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
@@ -48,6 +48,6 @@ loadProgress(LEVELS);
 const opened=address;
 if(!showInvite(opened)){
   showHome(viewOf(opened),false);
-  if(canResume(opened)) resumeMatch();
+  if(!reconnectRoute(opened)&&canResume(opened)) resumeMatch();
 }
 show(location.hash==="#admin");
