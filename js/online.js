@@ -16,7 +16,7 @@ async function roomRequest(action,code,fields={}){
   if(!response.headers.get("content-type")?.includes("application/json"))
     throw Error("Online rooms are unavailable on this site.");
   const state=await response.json();
-  if(!response.ok) throw Error(state.error);
+  if(!response.ok) throw Object.assign(Error(state.error),{status:response.status});
   return state;
 }
 function showRoomStatus(message){$("online-status").textContent=message;}
@@ -26,6 +26,11 @@ function setRoomSession(state){
 }
 function refreshOnlineLobby(){
   $("resume-room").hidden=!onlineSession?.code;
+}
+function reconnectRoute(name){
+  if(name!=="online-game"||!onlineSession?.code) return false;
+  enterRoom("state",onlineSession.code);
+  return true;
 }
 function inviteFromHash(name){
   return /^room-([a-f0-9]{12})$/.exec(name)?.[1];
@@ -49,31 +54,38 @@ function onlineMatchMessage(state){
 function syncRoom(state){
   if(current?.kind!=="online"||onlineRoom?.code!==state.code||state.revision<onlineRoom.revision) return;
   if(state.revision===onlineRoom.revision) return;
+  const swapped=state.side!==onlineRoom.side;
   onlineRoom=state;
+  if(swapped) $("board").dataset.flipped=String(state.side==="b");
   ctrl.syncOnline(state);
   $("msg").textContent=onlineMatchMessage(state);
   draw();
 }
 function scheduleRoomPoll(){
   clearTimeout(onlineTimer);
-  if(current?.kind!=="online"||!onlineRoom||onlineRoom.ending) return;
+  if(current?.kind!=="online"||!onlineRoom) return;
   const code=onlineRoom.code;
   onlineTimer=setTimeout(async()=>{
     if(current?.kind!=="online"||onlineRoom?.code!==code) return;
     try{
       if(!onlinePending) await pollRoom(code);
     }catch(error){
-      if(current?.kind==="online"&&onlineRoom?.code===code) $("room-feedback").textContent=error.message;
+      if(current?.kind==="online"&&onlineRoom?.code===code){
+        if(error.status===404||error.status===403){
+          go("online");showRoomStatus(error.message);
+        }else $("room-connection").textContent="Connection interrupted. Reconnecting…";
+      }
     }finally{
       if(current?.kind==="online"&&onlineRoom?.code===code) scheduleRoomPoll();
     }
-  },onlineRoom.ready?2200:3500);
+  },onlineRoom.ready&&!onlineRoom.ending?2200:3500);
 }
 async function pollRoom(code){
   const state=await roomRequest("state",code);
   if(current?.kind!=="online"||onlineRoom?.code!==code) return;
   syncRoom(state);
-  $("room-feedback").textContent="";
+  $("room-connection").textContent="";
+  return state;
 }
 function closeOnlineRoom(){
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;
@@ -90,15 +102,29 @@ async function enterRoom(action,code){
     openGame({kind:"online",room:state});
     onlineRoom=state;
     scheduleRoomPoll();
-  }catch(error){showRoomStatus(error.message);}
+  }catch(error){
+    if(action==="state"&&(error.status===404||error.status===403)){
+      onlineSession=null;
+      try{sessionStorage.removeItem("chessquest-online");}catch{}
+      refreshOnlineLobby();
+    }
+    showRoomStatus(error.message);
+  }
   finally{onlinePending=false;}
 }
 async function onlineAction(action,move){
   if(onlinePending||!onlineRoom) return;
-  const {code,revision}=onlineRoom;
+  const {code,revision,round}=onlineRoom;
   onlinePending=true;
   try{
-    const state=await roomRequest(action,code,{revision,move});
+    let state;
+    try{state=await roomRequest(action,code,{revision,round,move});}
+    catch(error){
+      if(error.status!==409||action!=="rematch") throw error;
+      const latest=await pollRoom(code);
+      if(!latest) return;
+      state=latest.round===round?await roomRequest(action,code,{round}):latest;
+    }
     syncRoom(state);
     if(current?.kind==="online"&&onlineRoom?.code===code) $("room-feedback").textContent="";
   }catch(error){
@@ -109,6 +135,9 @@ async function onlineAction(action,move){
   }finally{onlinePending=false;}
 }
 function setupOnline(){
+  $("room-rematch").onclick=()=>onlineAction("rematch");
+  addEventListener("online",()=>{if(onlineRoom){$("room-connection").textContent="Reconnecting…";scheduleRoomPoll();}});
+  addEventListener("offline",()=>{if(onlineRoom) $("room-connection").textContent="You’re offline. The room will reconnect when you’re back online.";});
   $("create-room").onclick=()=>enterRoom("create");
   $("join-room").onsubmit=event=>{
     event.preventDefault();
