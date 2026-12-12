@@ -40,4 +40,4 @@ Accounts and advertising are still pending.
 
 Open the Netlify site and choose **Play → Play a friend online**. Create a room and share its invite link or room code. A tab can reconnect after refresh from the room lobby. Rooms expire after 24 hours without a move or a player joining.
 
-The Netlify build installs the dependency in `package.json` and publishes the room function in `netlify/functions`. Room state is stored in Netlify Blobs. Online play needs the hosted site or Netlify Dev. Opening `index.html` directly still works for offline modes. Online rooms are untimed and use no accounts.
+The Netlify build installs the dependency in `package.json` and publishes the room function in `netlify/functions`. Room state is stored in Netlify Blobs. Online play needs the hosted site or Netlify Dev. Opening `index.html` directly still works for offline modes. The host can choose a time control before creating a room. Timed matches start after White’s first legal move. Online rooms use no accounts.
