@@ -20,6 +20,8 @@ const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
 mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
 labelMutes();
+$("daily-puzzle").onclick=()=>openGame({kind:"puzzle",day:dailyDate()});
+$("mate-practice").onclick=()=>openGame({kind:"puzzle",mode:"mate"});
 $("play-local").onclick=()=>openGame({kind:"play",local:true});
 $("guided-match").onclick=()=>openGame({kind:"play",depth:1,guided:true});
 document.querySelectorAll("[data-puzzle]").forEach(button=>{
