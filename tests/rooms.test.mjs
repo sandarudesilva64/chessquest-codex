@@ -88,3 +88,23 @@ test("rematch requires both players and swaps colors without changing the code",
   assert.equal((await send("state",white,{code})).body.side,"b");
   assert.equal((await send("rematch",white,{code,round:1})).status,409);
 });
+
+test("server clocks wait for White, award increment, and decide timeouts",async()=>{
+  const {send,advance}=setup();
+  const {code}=(await send("create",white,{control:"180+2"})).body;
+  const joined=(await send("join",black,{code})).body;
+  advance(200000);
+  assert.deepEqual((await send("state",white,{code})).body.clock,{w:180000,b:180000,active:null});
+  const first=await send("move",white,{code,revision:joined.revision,move:{from:"e2",to:"e4"}});
+  assert.deepEqual(first.body.clock,{w:182000,b:180000,active:"b"});
+  advance(5000);
+  const second=await send("move",black,{code,revision:first.body.revision,move:{from:"e7",to:"e5"}});
+  assert.deepEqual(second.body.clock,{w:182000,b:177000,active:"w"});
+  advance(182000);
+  const expired=(await send("state",black,{code})).body;
+  assert.deepEqual(expired.ending,{type:"time",winner:"b"});
+  assert.deepEqual(expired.clock,{w:0,b:177000,active:null});
+  await send("rematch",white,{code,round:1});
+  const rematch=(await send("rematch",black,{code,round:1})).body;
+  assert.deepEqual(rematch.clock,{w:180000,b:180000,active:null});
+});
