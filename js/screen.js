@@ -55,6 +55,7 @@ function openGame(what){
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
+  $("room-connection").textContent="";
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -137,6 +138,11 @@ function draw(moved){
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
     $("room-resign").hidden=!onlineRoom.ready||Boolean(onlineRoom.ending);
+    $("room-invite").hidden=onlineRoom.ready;
+    const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
+    rematch.hidden=!onlineRoom.ending;
+    rematch.disabled=votes.includes(onlineRoom.side);
+    rematch.textContent=rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
   }
   $("reset").hidden=online;
   $("undo").hidden=online;
