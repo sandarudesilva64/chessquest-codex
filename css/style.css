@@ -97,6 +97,7 @@ h1[tabindex="-1"]:focus{outline:none}
 #demo-board .d{background:var(--dark)}
 #demo-board .go::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--accent)}
 #demo-board .foe::after{inset:6%;background:none;border:3px solid var(--accent)}
+#demo-board .go:not(.foe):has(svg)::after{display:none}
 #demo-board svg{position:absolute;inset:6%;width:88%;height:88%}
 #game[data-demo] #board,#game[data-demo] .guide,#game[data-demo] .game-controls{display:none}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
