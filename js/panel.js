@@ -21,7 +21,9 @@ const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off
 mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
 labelMutes();
 $("guided-match").onclick=()=>openGame({kind:"play",depth:1,guided:true});
-$("puzzle").onclick=()=>openGame({kind:"puzzle"});
+document.querySelectorAll("[data-puzzle]").forEach(button=>{
+  button.onclick=()=>openGame({kind:"puzzle",mode:button.dataset.puzzle});
+});
 [1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d}));
 setupButtons();
 loadProgress(LEVELS);
