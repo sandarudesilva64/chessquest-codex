@@ -98,6 +98,7 @@ h1[tabindex="-1"]:focus{outline:none}
 #demo-board .go::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--accent)}
 #demo-board .foe::after{inset:6%;background:none;border:3px solid var(--accent)}
 #demo-board .go:not(.foe):has(svg)::after{display:none}
+#demo-board .two::after{content:"2";inset:28%;display:grid;place-items:center;color:#fff;font:700 .85rem var(--body)}
 #demo-board svg{position:absolute;inset:6%;width:88%;height:88%}
 #game[data-demo] #board,#game[data-demo] .guide,#game[data-demo] .game-controls{display:none}
 .coord{position:absolute;font:700 clamp(9px,2.6vw,12px)/1 var(--body);color:#14210f;pointer-events:none;z-index:1}
@@ -110,6 +111,8 @@ h1[tabindex="-1"]:focus{outline:none}
 #last-key span::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:6px;background:#ffd600}
 #last-key span+span::before{background:#2f80ed}
 #game[data-demo] #last-key{display:none}
+#resume{background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:10px 14px;justify-content:space-between}
+#resume button{min-height:44px}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game-controls button,.menu-view .row button{min-height:44px}
 .game-controls #count{flex-basis:100%}

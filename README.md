@@ -10,6 +10,7 @@ open `index.html` in a browser.
 - Full chess against the computer (easy, medium, hard), guided play, and two players on one device
 - Match move history, a flip-board control, and PGN downloads
 - Hints, take back, sounds, saved progress
+- An unfinished full-board match is saved and can be resumed
 
 ## Files
 | File | What it holds |
@@ -18,6 +19,7 @@ open `index.html` in a browser.
 | `js/rules.js` | Rules for the small 6x6 levels, and the solver |
 | `js/puzzles.js` | Random puzzle generator |
 | `js/demo.js` | "How it moves" animations |
+| `js/saved.js` | The unfinished match |
 | `js/mini.js` | Playing a small level |
 | `js/chess-mode.js` | Playing on the full board |
 | `js/ai.js` | The computer opponent |

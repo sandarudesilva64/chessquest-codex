@@ -15,7 +15,9 @@ function setMenu(view){
 }
 function showHome(view="home",focus=true){
   if(!menuViews.includes(view)) view="home";
-  ctrl?.close?.();ctrl=null;current=null;closeDemo();
+  leaveGame();ctrl=null;current=null;closeDemo();
+  $("resume").hidden=!savedMatch;
+  if(savedMatch) $("resume-text").textContent="Unfinished game: "+savedMatch.title;
   $("game").hidden=true;setMenu(view);
   $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
@@ -76,6 +78,8 @@ function setAddress(name){
   address=name;
   if(location.hash.slice(1)!==name) location.hash=name;
 }
+// going Forward to (or refreshing on) a match reopens it
+const canResume=name=>!!savedMatch&&savedMatch.address===name;
 function go(view){showHome(view);setAddress(addressOf(view));}
 document.querySelectorAll("[data-view]").forEach(button=>{
   button.addEventListener("click",()=>go(button.dataset.view));

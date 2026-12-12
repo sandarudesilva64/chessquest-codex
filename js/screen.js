@@ -14,18 +14,37 @@ function puzzleFor(what){
   }
   return makePuzzle(Math.random,what.mode);
 }
+// keep the match up to date; a finished one, or one taken back to the start, is forgotten
+function persist(){
+  if(!ctrl?.isMatch) return;
+  const state=ctrl.snapshot();
+  if(!ctrl.view().over&&state.moves.length){
+    ctrl.saved=true;
+    const {level,resume,seen,...what}=current;
+    keepMatch({...state,helped,title:ctrl.title,address:ctrl.address,what:what.kind==="level"?{kind:"level",id:LEVELS[what.k].id}:what});
+  }else if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
+}
+function leaveGame(){persist();ctrl?.close?.();}
+function resumeMatch(){
+  const {what,...state}=savedMatch;
+  openGame({...what,...(what.kind==="level"&&{k:LEVELS.findIndex(level=>level.id===what.id)}),resume:state});
+}
 function openGame(what){
-  ctrl&&ctrl.close&&ctrl.close();
-  current=what;helped=false;last=null;
-  const l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
+  leaveGame();
+  const resume=what.resume;delete what.resume;
+  current=what;helped=!!resume?.helped;last=null;
+  let l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
     {type:"game",depth:what.depth,clock:what.clock,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
      text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
+  if(resume) l={...l,saved:resume};
   ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
+  ctrl.saved=!!resume;
   const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
   setMenu(null);$("game").hidden=false;
-  setAddress(parent+"-game");
+  ctrl.address=parent+"-game";
+  setAddress(ctrl.address);
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
   $("tomap").onclick=()=>go(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
@@ -49,6 +68,7 @@ function openGame(what){
     board.appendChild(button);
     return button;
   });
+  $("resume").hidden=true;
   draw();
   $("title").focus();
   closeDemo();
@@ -139,6 +159,7 @@ function draw(moved){
   const next=nextStep(v);
   $("next").hidden=!next;
   if(next){$("next").textContent=next[0];$("next").onclick=next[1];}
+  persist();
   panel();
 }
 function nextStep(v){
@@ -200,5 +221,10 @@ function setupButtons(){
   };
   $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
-  $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;openGame(current);};
+  $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;
+    if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
+    ctrl.isMatch=false; // don't save the game we are throwing away
+    openGame(current);};
+  addEventListener("pagehide",persist);
+  $("resume-button").onclick=resumeMatch;
 }

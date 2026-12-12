@@ -19,6 +19,14 @@ function chessGame(l,redraw,updateClock=()=>{}){
   const remaining=l.clock?.seconds?{w:l.clock.seconds*1000,b:l.clock.seconds*1000}:null;
   const clockHistory=[];
   let started=null;
+  // bring back a saved match. Clocks were paused while away.
+  if(l.saved){
+    l.saved.moves.forEach(move=>game.move(move));
+    mistakes=l.saved.mistakes;
+    const c=l.saved.clock;
+    if(remaining&&c){Object.assign(remaining,c.remaining);clockHistory.push(...c.history);started=c.running?performance.now():null;}
+    if(l.guided) threat=computerThreat(game);
+  }
   function clockView(){
     if(!remaining) return null;
     const active=over||started===null?null:game.turn();
@@ -104,17 +112,29 @@ function chessGame(l,redraw,updateClock=()=>{}){
       return report(true);
     }
     const r=report(m.captured);
-    if(!over&&!l.local){busy=true;setTimeout(()=>{if(closed||over)return;const computerMove=bestMove(game,l.depth);
+    if(!over&&!l.local) computerTurn();
+    return r;
+  }
+  function computerTurn(){
+    busy=true;setTimeout(()=>{if(closed||over)return;const computerMove=bestMove(game,l.depth);
       const expired=timeExpired();if(expired){redraw(expired);return;}
       const reply=commitMove(computerMove);busy=false;const result=report(reply.captured);
       if(l.guided&&!over) result.msg=coach(reply);
-      redraw(result);},350);}
-    return r;
+      redraw(result);},350);
+  }
+  if(l.saved){
+    over=ending();
+    if(!over&&!l.local&&game.turn()==="b") computerTurn(); // we left while it was thinking
   }
   const mating=()=>game.moves({verbose:true}).find(m=>{game.move(m);const x=game.in_checkmate();game.undo();return x;});
   const best=()=>l.type==="mate"?mating():l.type==="check"?game.moves({verbose:true}).find(m=>answers(m,l.lessons[part].need)):bestMove(game,2);
   return {
-    title:l.title, text:l.text, start:l.start, size:8,
+    title:l.title, text:l.text, start:l.saved?"Welcome back. "+(game.turn()==="w"?"White":"Black")+" to move.":l.start, size:8,
+    isMatch:l.type==="game",
+    snapshot(){
+      const clock=remaining&&{remaining:(({w,b})=>({w,b}))(clockView()),running:started!==null,history:clockHistory};
+      return {moves:game.history({verbose:true}).map(({from,to,promotion})=>({from,to,promotion})),mistakes,clock};
+    },
     clockView,
     view(){
       const pieces={};

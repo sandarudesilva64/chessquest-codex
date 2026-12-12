@@ -5,13 +5,13 @@ const DEMOS={
   B:["The bishop","It slides diagonally, so it always stays on the same colour."],
   Q:["The queen","It moves like a rook and a bishop together."],
   K:["The king","It steps one square in any direction."],
-  P:["The pawn","It walks one square forward, and captures one square diagonally forward. From its starting row it may also step two in a real game."]
+  P:["The pawn","It walks one square forward, and captures one square diagonally forward. On its first move it may step two squares (marked 2). That happens on the full board; the small levels use single steps."]
 };
 function demoSquares(t){ // on a 5x5 board
   const from=t==="P"?17:12, r=Math.floor(from/5), c=from%5, out=[];
   for(let i=0;i<25;i++){
     const dr=Math.floor(i/5)-r, dc=i%5-c, a=Math.abs(dr), b=Math.abs(dc);
-    const ok={N:a*b===2,R:(!dr)!==(!dc),B:a===b&&a>0,Q:(a===b||!a||!b)&&a+b>0,K:Math.max(a,b)===1,P:dr===-1&&b<=1}[t];
+    const ok={N:a*b===2,R:(!dr)!==(!dc),B:a===b&&a>0,Q:(a===b||!a||!b)&&a+b>0,K:Math.max(a,b)===1,P:(dr===-1&&b<=1)||(dr===-2&&!b)}[t];
     if(ok) out.push(i);
   }
   return {from,to:out};
@@ -28,7 +28,7 @@ function openDemo(t){
   const capture=i=>t==="P"&&i%5!==from%5;
   const squares=Array.from({length:25},(_,i)=>{
     const d=document.createElement("div");
-    d.className=(i%2?"d":"")+(to.includes(i)?" go":"")+(capture(i)?" foe":"");
+    d.className=(i%2?"d":"")+(to.includes(i)?" go":"")+(capture(i)?" foe":"")+(t==="P"&&i===from-10?" two":"");
     board.appendChild(d);return d;
   });
   board.replaceChildren(...squares);

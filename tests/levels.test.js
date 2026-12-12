@@ -33,4 +33,6 @@ for(const [mode,goalMatches] of [
 check(bestMove(new Chess("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"),2).san==="Rd8#","computer takes a checkmate when it has one");
 check(P.unlocked(LEVELS,{},0)&&!P.unlocked(LEVELS,{},1)&&P.unlocked(LEVELS,{escape:1},1),"levels unlock in order");
 check(P.rate(0)===3&&P.rate(2)===2&&P.rate(5)===1&&P.withStars({a:3},"a",1).a===3,"stars");
+const {demoSquares}=require("../js/demo.js");
+check(demoSquares("P").to.join()==="7,11,12,13","pawn demo shows the double step");
 process.exit(failed?1:0);

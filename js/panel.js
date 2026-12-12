@@ -12,7 +12,7 @@ $("step").onclick=auto;
 $("solve").onclick=()=>{const target=ctrl;let n=0;const go=()=>{if(ctrl!==target||ctrl.view().over||n++>200)return;auto();setTimeout(go,450);};go();};
 $("close").onclick=()=>show(false);
 $("unlock").onclick=()=>{LEVELS.forEach(l=>saveStars(l.id,3));go("home");};
-$("newtester").onclick=()=>{stats=blank();clearProgress();go("home");};
+$("newtester").onclick=()=>{stats=blank();keepMatch(null);clearProgress();go("home");};
 let taps=0,timer;
 $("title").onclick=$("hometitle").onclick=()=>{clearTimeout(timer);timer=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;show($("admin").hidden);}};
 addEventListener("hashchange",()=>{
@@ -20,7 +20,8 @@ addEventListener("hashchange",()=>{
   if(name==="admin"){show(true);return;}
   if(name===address) return; // we set it ourselves
   address=name;
-  showHome(viewOf(name)); // a finished-with game can't be reopened, so show its menu
+  showHome(viewOf(name));
+  if(canResume(name)) resumeMatch();
 });
 const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
@@ -40,5 +41,7 @@ document.querySelectorAll("[data-puzzle]").forEach(button=>{
 [1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock("computer-time-control")}));
 setupButtons();
 loadProgress(LEVELS);
-showHome(viewOf(address),false);
+const opened=address;
+showHome(viewOf(opened),false);
+if(canResume(opened)) resumeMatch();
 show(location.hash==="#admin");
