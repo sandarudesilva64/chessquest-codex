@@ -1,0 +1,10 @@
+{
+  "name": "chessquest",
+  "private": true,
+  "scripts": {
+    "test": "node tests/levels.test.js && node --test tests/rooms.test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0"
+  }
+}

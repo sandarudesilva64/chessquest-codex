@@ -34,4 +34,10 @@ open `index.html` in a browser.
 `node tests/levels.test.js` confirms every level can still be won.
 
 ## Not built yet
-Online multiplayer, accounts, advertising. These need a server or a public website.
+Accounts and advertising are still pending.
+
+## Play a friend online
+
+Open the Netlify site and choose **Play → Play a friend online**. Create a room and share its invite link or room code. A tab can reconnect after refresh from the room lobby. Rooms expire after 24 hours without a move or a player joining.
+
+The Netlify build installs the dependency in `package.json` and publishes the room function in `netlify/functions`. Room state is stored in Netlify Blobs. Online play needs the hosted site or Netlify Dev. Opening `index.html` directly still works for offline modes. Online rooms are untimed and use no accounts.

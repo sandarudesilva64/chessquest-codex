@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { handleRoom } from "../netlify/functions/rooms.mjs";
+
+function setup(){
+  const entries = new Map();
+  let version = 0, now = 0;
+  const store = {
+    async getWithMetadata(key){ return structuredClone(entries.get(key)); },
+    async setJSON(key,data,{onlyIfNew,onlyIfMatch}){
+      const previous = entries.get(key);
+      if ((onlyIfNew && previous) || (onlyIfMatch && previous?.etag !== onlyIfMatch)) return {modified:false};
+      entries.set(key,{data:structuredClone(data),etag:String(++version)});
+      return {modified:true};
+    }
+  };
+  return {
+    advance(ms){now+=ms;},
+    async send(action, token, payload = {}){
+      const request = new Request("https://test.invalid/rooms",{
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,token,...payload})
+      });
+      const response=await handleRoom(request,store,now);
+      return {status:response.status, body:await response.json()};
+    }
+  };
+}
+
+const white="a".repeat(32), black="b".repeat(32), guest="c".repeat(32);
+
+test("invite rooms synchronize legal moves and protect both seats",async()=>{
+  const {send}=setup();
+  const created=await send("create",white);
+  const {code}=created.body;
+  assert.equal(created.status,201);
+  assert.equal(created.body.ready,false);
+  assert.equal((await send("state",guest,{code})).status,403);
+  const joined=await send("join",black,{code});
+  assert.equal(joined.body.side,"b");
+  assert.equal(joined.body.ready,true);
+  assert.equal((await send("join",guest,{code})).status,409);
+  let revision=joined.body.revision;
+  const move=(token,from,to)=>send("move",token,{code,revision,move:{from,to}});
+  assert.equal((await move(black,"e7","e5")).status,409);
+  assert.equal((await move(white,"e2","e5")).status,422);
+  for(const [token,from,to] of [[white,"f2","f3"],[black,"e7","e5"],[white,"g2","g4"],[black,"d8","h4"]]){
+    const response=await move(token,from,to);
+    assert.equal(response.status,200);
+    revision=response.body.revision;
+  }
+  const current=(await send("state",white,{code})).body;
+  assert.deepEqual(current.ending,{type:"checkmate",winner:"b"});
+  assert.equal(current.moves.length,4);
+  assert.equal(current.white,undefined);
+  assert.equal((await move(white,"h2","h3")).status,409);
+});
+
+test("simultaneous joins, reconnect, resignation and expiry",async()=>{
+  const {send,advance}=setup();
+  const {code}=(await send("create",white)).body;
+  const joins=await Promise.all([send("join",black,{code}),send("join",guest,{code})]);
+  assert.deepEqual(joins.map(x=>x.status).sort(),[200,409]);
+  const player=joins[0].status===200?black:guest;
+  const state=(await send("state",player,{code})).body;
+  assert.equal(state.side,"b");
+  const {body}=await send("resign",player,{code,revision:state.revision});
+  assert.deepEqual(body.ending,{type:"resignation",winner:"w"});
+  advance(24*60*60*1000);
+  assert.equal((await send("state",white,{code})).status,404);
+});

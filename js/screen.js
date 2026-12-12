@@ -24,7 +24,7 @@ function persist(){
     keepMatch({...state,helped,title:ctrl.title,address:ctrl.address,what:what.kind==="level"?{kind:"level",id:LEVELS[what.k].id}:what});
   }else if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
 }
-function leaveGame(){persist();ctrl?.close?.();}
+function leaveGame(){persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
 function resumeMatch(){
   const {what,...state}=savedMatch;
   openGame({...what,...(what.kind==="level"&&{k:LEVELS.findIndex(level=>level.id===what.id)}),resume:state});
@@ -39,16 +39,22 @@ function openGame(what){
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
   if(resume) l={...l,saved:resume};
+  if(what.kind==="online"){
+    onlineRoom=what.room;
+    l={...l,local:true,online:onlineRoom,title:"Online match",
+      text:"Play White or Black against your invited friend."};
+  }
   ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
   ctrl.saved=!!resume;
-  const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":"play";
+  const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":what.kind==="online"?"online":"play";
   setMenu(null);$("game").hidden=false;
   ctrl.address=parent+"-game";
   setAddress(ctrl.address);
-  $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options"}[parent];
+  $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options",online:"Room lobby"}[parent];
   $("tomap").onclick=()=>go(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
-  const board=$("board");board.dataset.flipped="false";
+  const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
+  $("room-feedback").textContent="";
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -119,13 +125,21 @@ function draw(moved){
     if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=file+rank;
-    b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":"")+(v.marks.w.includes(i)||v.marks.b.includes(i)?", part of the last move":""));
+    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":"")+(v.marks.w.includes(i)||v.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(ctrl.clockView?.());
   $("last-key").hidden=!v.marks.w.length&&!v.marks.b.length;
   $("key-black").hidden=!v.marks.b.length;
   $("count").textContent=v.count;
-  const fullMatch=current.kind==="play";
+  const online=current.kind==="online";
+  const fullMatch=current.kind==="play"||online;
+  $("room-tools").hidden=!online;
+  if(online){
+    $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
+    $("room-resign").hidden=!onlineRoom.ready||Boolean(onlineRoom.ending);
+  }
+  $("reset").hidden=online;
+  $("undo").hidden=online;
   $("flip-board").hidden=!fullMatch;
   $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   $("move-history").hidden=!fullMatch;
@@ -145,7 +159,7 @@ function draw(moved){
     $("save-pgn").disabled=history.length===0;
   }
   $("undo").disabled=!v.canUndo;
-  $("hint").hidden=!!current.local;
+  $("hint").hidden=!!current.local||online;
   $("hint").disabled=!!v.over||!!v.promotion;
   const promotion=$("promotion");
   const picker=promotion.querySelector("select");
@@ -166,6 +180,7 @@ function nextStep(v){
   if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>go("puzzles")]:null;
   if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
+  if(current.kind==="online") return ["Room lobby",()=>go("online")];
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;
   return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>go("adventure")];

@@ -50,6 +50,7 @@
     <h1 id="play-title" tabindex="-1">Play the computer</h1>
     <p>Choose a difficulty for a full game. You play White and move first.</p>
     <div class="row"><button id="guided-match" class="primary">Guided Match with Ollie</button></div>
+    <div class="row"><button data-view="online" class="primary">Play a friend online</button></div>
     <h2>Two-player match</h2>
     <div class="row"><label>Time control
       <select id="local-time-control" class="time-control">
@@ -72,6 +73,16 @@
       </select></label>
     </details>
     <div class="row"><button id="play1">Easy</button><button id="play2">Medium</button><button id="play3">Hard</button></div>
+  </section>
+  <section id="online" class="menu-view" aria-labelledby="online-title" hidden>
+    <h1 id="online-title" tabindex="-1">Play a friend</h1>
+    <p>Create a private room and send the invite to a friend. Games are untimed.</p>
+    <div class="row"><button id="create-room" class="primary">Create room</button><button id="resume-room" hidden>Reconnect to room</button></div>
+    <form id="join-room" class="row">
+      <label>Room code <input id="room-code" required pattern="[A-Fa-f0-9]{12}" maxlength="12" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+      <button type="submit">Join room</button>
+    </form>
+    <p id="online-status" role="status"></p>
   </section>
   <section id="kingdom" class="menu-view" aria-labelledby="kingdom-title" hidden>
     <h1 id="kingdom-title" tabindex="-1">Your kingdom</h1>
@@ -108,6 +119,12 @@
       <div><span>Black</span><time id="clock-b"></time></div>
     </div>
     <span id="count"></span>
+    <div id="room-tools" class="row" hidden>
+      <span id="room-details"></span>
+      <button type="button" id="room-invite">Copy invite link</button>
+      <button type="button" id="room-resign">Resign</button>
+      <p id="room-feedback" role="status"></p>
+    </div>
     <div id="promotion" hidden><label>Promote to <select aria-label="Promotion piece"><option value="">Choose a piece</option><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label> <button type="button" id="cancel-promotion">Cancel</button></div>
     <button type="button" id="show-move">How it moves</button>
     <button id="hint">Hint</button>
@@ -144,4 +161,5 @@
 <script src="js/chess-mode.js"></script>
 <script src="js/screen.js"></script>
 <script src="js/home.js"></script>
+<script src="js/online.js"></script>
 <script src="js/panel.js"></script>
