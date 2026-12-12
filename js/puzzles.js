@@ -55,4 +55,17 @@ function makePuzzle(random=Math.random,mode="capture"){
   }
   return level(fallback);
 }
-if(typeof module!=="undefined") module.exports={makePuzzle};
+// A local calendar date gives everyone the same board for that date.
+function dailyDate(date=new Date()){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+function dailyPuzzle(day){
+  const date=Number(day.replaceAll("-",""));
+  let seed=date;
+  const random=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+  const modes=Object.keys(PUZZLE_MODES);
+  const dayNumber=Math.floor(Date.parse(day+"T00:00:00Z")/86400000);
+  const level=makePuzzle(random,modes[dayNumber%modes.length]);
+  return {...level,title:"Daily challenge · "+level.title};
+}
+if(typeof module!=="undefined") module.exports={makePuzzle,dailyDate,dailyPuzzle};
