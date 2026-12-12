@@ -7,6 +7,13 @@
 <link rel="stylesheet" href="css/style.css">
 
 <main>
+  <section id="map" aria-label="Level map">
+    <h1 id="maptitle">ChessQuest</h1>
+    <p id="summary"></p>
+    <ol id="path"></ol>
+    <div class="row"><button class="mute">Sound: on</button></div>
+  </section>
+  <section id="game" hidden>
   <div class="track" id="track" aria-hidden="true"><span></span><span></span><span></span></div>
   <h1 id="title"></h1>
   <p id="goal"></p>
@@ -17,22 +24,26 @@
     <button id="hint">Hint</button>
     <button id="undo">Take back</button>
     <button id="reset">Restart level</button>
-    <button id="mute">Sound: on</button>
+    <button class="mute">Sound: on</button>
+    <button id="tomap">Map</button>
     <button id="next" class="primary" hidden>Next level</button>
   </div>
+  </section>
   <section id="admin" hidden aria-label="Test panel">
     <h2>Test panel</h2>
     <div class="row" id="jump"><button>Level 1</button><button>Level 2</button><button>Level 3</button></div>
     <div class="row"><button id="step">Play best move</button><button id="solve">Finish level</button><button id="close">Close panel</button></div>
     <p id="left"></p>
     <div class="scroll"><table><thead><tr><th>Level</th><th>Moves</th><th>Hints</th><th>Take backs</th><th>Restarts</th><th>Losses</th><th>Time</th><th>Won</th></tr></thead><tbody id="stats"></tbody></table></div>
-    <div class="row"><button id="newtester">New tester (clear numbers)</button></div>
+    <div class="row"><button id="newtester">New tester (clear numbers and progress)</button></div>
   </section>
 </main>
 
 <script src="js/levels.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/game.js"></script>
+<script src="js/map.js"></script>
 <script src="js/panel.js"></script>

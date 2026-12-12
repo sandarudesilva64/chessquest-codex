@@ -5,7 +5,7 @@ const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:
 let stats=blank(),helped=false; // helped: the panel moved a piece, so stop counting this level
 const bump=k=>{if(!helped)stats[level][k]++;};
 const cells=[...Array(N*N)].map((_,i)=>{const b=document.createElement("button");b.id="sq"+i;b.onclick=()=>tap(i);$("board").appendChild(b);return b;});
-function load(k){level=k;helped=false;state=fresh(LEVELS[k]);history=[];$("msg").textContent=LEVELS[k].start;draw();}
+function load(k){$("map").hidden=true;$("game").hidden=false;level=k;helped=false;state=fresh(LEVELS[k]);history=[];$("msg").textContent=LEVELS[k].start;draw();}
 function draw(moved){
   const l=LEVELS[level], legal=state.over?[]:targets(l,state);
   const risk=l.moving&&!state.over?state.foes.flatMap(attacks):[];
@@ -24,7 +24,7 @@ function draw(moved){
   $("undo").disabled=!history.length;
   $("hint").disabled=!!state.over;
   $("next").hidden=state.over!=="win";
-  $("next").textContent=level<LEVELS.length-1?"Next level":"Play again from the start";
+  $("next").textContent=level<LEVELS.length-1?"Next level":"Back to the map";
   panel();
 }
 function tap(i){
@@ -33,6 +33,7 @@ function tap(i){
   if(i===state.knight){$("msg").textContent="That is your knight. Now tap an orange mark.";return;}
   if(!targets(l,state).includes(i)){$("msg").textContent="The knight can't reach that square in one jump.";return;}
   history.push(state);state=play(l,state,i);
+  if(state.over==="win"&&!helped) saveWin(l.id,state.moves);
   const st=stats[level];
   if(!helped){st.moves++;if(!st.since)st.since=Date.now();
     if(state.over==="win"){if(!st.won)st.ms=Date.now()-st.since;st.won=true;}
@@ -54,4 +55,5 @@ $("hint").onclick=()=>{
 };
 $("undo").onclick=()=>{bump("undos");state=history.pop();$("msg").textContent="Move taken back.";draw();};
 $("reset").onclick=()=>{if(history.length)stats[level].restarts++;load(level);};
-$("next").onclick=()=>load((level+1)%LEVELS.length);
+$("next").onclick=()=>level<LEVELS.length-1?load(level+1):showMap();
+$("tomap").onclick=()=>showMap();

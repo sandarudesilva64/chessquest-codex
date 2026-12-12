@@ -6,12 +6,13 @@ function sound(name){
   if(!soundOn) return;
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
-    const notes={move:[330],capture:[440,660],win:[523,659,784,1047],lose:[330,247,165]}[name];
+    if(audio.state!=="running") audio.resume(); // some browsers start audio paused
+    const notes={move:[523],capture:[659,988],win:[523,659,784,1047],lose:[440,330,220]}[name];
     notes.forEach((f,k)=>{
-      const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+k*.11;
+      const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+k*.13;
       o.type="triangle"; o.frequency.value=f;
-      g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.14);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.15);
+      g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.26);
     });
   }catch(e){}
 }
