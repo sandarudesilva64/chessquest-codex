@@ -49,6 +49,15 @@
     <h1 id="play-title" tabindex="-1">Play the computer</h1>
     <p>Choose a difficulty for a full game. You play White and move first.</p>
     <div class="row"><button id="guided-match" class="primary">Guided Match with Ollie</button></div>
+    <div class="row"><label>Time control
+      <select id="time-control">
+        <option value="0+0">Untimed</option>
+        <option value="180+2">3 min + 2 sec</option>
+        <option value="300+0">5 min</option>
+        <option value="600+0">10 min</option>
+        <option value="900+10">15 min + 10 sec</option>
+      </select>
+    </label></div>
     <div class="row"><button id="play-local">Two players on this device</button></div>
     <h2>Computer difficulty</h2>
     <div class="row"><button id="play1">Easy</button><button id="play2">Medium</button><button id="play3">Hard</button></div>
@@ -76,6 +85,10 @@
   <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
   <div class="row game-controls">
+    <div id="game-clocks" class="game-clocks" hidden aria-label="Chess clocks">
+      <div><span>White</span><time id="clock-w"></time></div>
+      <div><span>Black</span><time id="clock-b"></time></div>
+    </div>
     <span id="count"></span>
     <div id="promotion" hidden><label>Promote to <select aria-label="Promotion piece"><option value="">Choose a piece</option><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label> <button type="button" id="cancel-promotion">Cancel</button></div>
     <button id="hint">Hint</button>
