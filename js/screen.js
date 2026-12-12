@@ -88,7 +88,11 @@ function draw(moved){
       row.textContent=[history[i],history[i+1]].filter(Boolean).join("   ");
       rows.push(row);
     }
-    $("move-list").replaceChildren(...rows);
+    const list=$("move-list");
+    const previousScroll=list.scrollTop;
+    const following=list.scrollHeight-list.clientHeight-previousScroll<=8;
+    list.replaceChildren(...rows);
+    list.scrollTop=following?list.scrollHeight:previousScroll;
     $("save-pgn").disabled=history.length===0;
   }
   $("undo").disabled=!v.canUndo;
@@ -142,6 +146,11 @@ function tap(i){
 }
 function setupButtons(){
   $("owl").innerHTML=OWL;
+  $("move-history").addEventListener("toggle",()=>{
+    if(!$("move-history").open) return;
+    const list=$("move-list");
+    list.scrollTop=list.scrollHeight;
+  });
   $("flip-board").onclick=()=>{
     const board=$("board");
     board.dataset.flipped=String(board.dataset.flipped!=="true");
