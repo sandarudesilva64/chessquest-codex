@@ -21,9 +21,33 @@ function openGame(what){
   $("tomap").onclick=()=>showHome(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const board=$("board");board.style.setProperty("--n",ctrl.size);board.replaceChildren();
-  cells=[...Array(ctrl.size*ctrl.size)].map((_,i)=>{const b=document.createElement("button");b.onclick=()=>tap(i);b.id="sq"+i;board.appendChild(b);return b;});
+  cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
+    const button=document.createElement("button");
+    button.type="button";button.id="sq"+i;
+    button.tabIndex=i===0?0:-1;
+    button.onclick=()=>tap(i);
+    button.onfocus=()=>cells.forEach((cell,index)=>cell.tabIndex=index===i?0:-1);
+    button.onkeydown=event=>{
+      const next=adjacentSquare(i,ctrl.size,event.key);
+      if(next===null) return;
+      event.preventDefault();
+      cells[next].focus();
+    };
+    board.appendChild(button);
+    return button;
+  });
   draw();
   $("title").focus();
+}
+function adjacentSquare(index,size,key){
+  const column=index%size,row=Math.floor(index/size);
+  switch(key){
+    case "ArrowLeft":return column>0?index-1:index;
+    case "ArrowRight":return column<size-1?index+1:index;
+    case "ArrowUp":return row>0?index-size:index;
+    case "ArrowDown":return row<size-1?index+size:index;
+    default:return null;
+  }
 }
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
@@ -36,7 +60,8 @@ function draw(moved){
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
     b.dataset.ready=1;
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
-    b.setAttribute("aria-label","Row "+(Math.floor(i/size)+1)+", column "+(i%size+1)+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
+    const square=size===8?SQUARES[i]:"Row "+(Math.floor(i/size)+1)+", column "+(i%size+1);
+    b.setAttribute("aria-label",square+": "+(p?(p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   $("count").textContent=v.count;
   $("undo").disabled=!v.canUndo;
