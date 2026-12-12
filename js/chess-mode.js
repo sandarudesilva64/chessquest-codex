@@ -16,16 +16,16 @@ function chessGame(l,redraw,updateClock=()=>{}){
   let threat=null, pending=null;
   const remaining=l.clock?.seconds?{w:l.clock.seconds*1000,b:l.clock.seconds*1000}:null;
   const clockHistory=[];
-  let started=performance.now();
+  let started=null;
   function clockView(){
     if(!remaining) return null;
-    const active=over?null:game.turn();
+    const active=over||started===null?null:game.turn();
     const clock={...remaining,active};
     if(active) clock[active]=Math.max(0,clock[active]-(performance.now()-started));
     return clock;
   }
   function timeExpired(){
-    if(!remaining||over) return null;
+    if(!remaining||over||started===null) return null;
     const side=game.turn();
     if(clockView()[side]>0) return null;
     remaining[side]=0;busy=false;picked=shown=pending=threat=null;
@@ -38,7 +38,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
   function commitMove(move){
     if(remaining){
       const side=game.turn();
-      clockHistory.push({...remaining});
+      clockHistory.push({...remaining,started:started!==null});
       remaining[side]=clockView()[side]+l.clock.increment*1000;
     }
     const played=game.move(move);
@@ -47,7 +47,11 @@ function chessGame(l,redraw,updateClock=()=>{}){
   }
   function undoMove(){
     game.undo();
-    if(remaining&&clockHistory.length) Object.assign(remaining,clockHistory.pop());
+    if(remaining&&clockHistory.length){
+      const {w,b,started:wasRunning}=clockHistory.pop();
+      Object.assign(remaining,{w,b});
+      started=wasRunning?performance.now():null;
+    }
   }
   const ticker=remaining?setInterval(()=>{
     if(closed||over) return;
@@ -146,7 +150,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       picked=SQUARES.indexOf(m.from);shown=SQUARES.indexOf(m.to);
       return {sound:"hint",msg:l.guided?"Ollie: Try "+m.from+" to "+m.to+". The destination has a gold border.":"Try the square with the gold border."};
     },
-    undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();started=performance.now();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
+    undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return over||busy||pending?null:make(best());},
     history(){return game.history();},
     pgn(){
