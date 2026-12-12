@@ -3,6 +3,7 @@ import { getStore } from "@netlify/blobs";
 import chess from "../../js/vendor/chess.js";
 
 const { Chess } = chess;
+const controls = new Set(["0+0","180+2","300+0","600+0","900+10"]);
 const lifetime = 24 * 60 * 60 * 1000;
 const result = (status, payload) => Response.json(payload, {
   status, headers: { "Cache-Control": "no-store" }
@@ -14,12 +15,23 @@ function position(room) {
   for (const move of room.moves) game.move(move);
   return game;
 }
-function state(code, room, side) {
-  const game = position(room);
+function newClock(control) {
+  const [seconds, increment] = control.split("+").map(Number);
+  return seconds ? { control, increment: increment * 1000, w: seconds * 1000, b: seconds * 1000, since: null } : null;
+}
+function state(code, room, side, now, game = position(room)) {
   const ending = room.ending || (game.in_checkmate()
     ? { type: "checkmate", winner: game.turn() === "w" ? "b" : "w" }
     : game.in_draw() ? { type: "draw" } : null);
-  return { code, side, ready: Boolean(room.black), revision: room.revision,
+  const turn = game.turn();
+  let clock = null;
+  if (room.clock) {
+    const { w, b, since } = room.clock;
+    const active = !ending && since !== null ? turn : null;
+    clock = { w, b, active };
+    if (active) clock[active] = Math.max(0, clock[active] - Math.max(0, now - since));
+  }
+  return { clock, code, side, ready: Boolean(room.black), revision: room.revision,
     moves: room.moves, turn: game.turn(), ending, round: room.round || 1,
     rematch: room.rematch || [] };
 }
@@ -37,10 +49,12 @@ export async function handleRoom(request, store, now = Date.now()) {
   const token = createHash("sha256").update(input.token).digest("hex");
   const { action, code } = input;
   if (action === "create") {
+    const control = input.control ?? "0+0";
+    if (!controls.has(control)) return fail(400, "Choose a supported time control.");
     const newCode = randomBytes(6).toString("hex");
-    const room = { white: token, black: null, moves: [], revision: 0, expires: now + lifetime };
+    const room = { clock: newClock(control), white: token, black: null, moves: [], revision: 0, expires: now + lifetime };
     const saved = await store.setJSON(newCode, room, { onlyIfNew: true });
-    return saved.modified ? result(201, state(newCode, room, "w")) : fail(409, "Try creating the room again.");
+    return saved.modified ? result(201, state(newCode, room, "w", now)) : fail(409, "Try creating the room again.");
   }
   if (typeof code !== "string" || !/^[a-f0-9]{12}$/.test(code))
     return fail(400, "Enter a 12-character room code.");
@@ -53,22 +67,30 @@ export async function handleRoom(request, store, now = Date.now()) {
       ...updated, revision: room.revision + 1, expires: now + lifetime
     }, { onlyIfMatch: entry.etag });
     if (!saved.modified) return fail(409, "The room changed. Try again.");
-    return result(200, state(code, { ...updated, revision: room.revision + 1 }, player));
+    return result(200, state(code, { ...updated, revision: room.revision + 1 }, player, now));
   }
   if (action === "join") {
-    if (side) return result(200, state(code, room, side));
+    if (side) return result(200, state(code, room, side, now));
     if (room.black) return fail(409, "This room already has two players.");
     return save({ ...room, black: token }, "b");
   }
   if (!side) return fail(403, "Join this room before playing.");
-  const current = state(code, room, side);
+  const game = position(room);
+  const current = state(code, room, side, now, game);
+  const active = current.clock?.active;
+  const updatedClock = current.clock ? { ...room.clock, w: current.clock.w, b: current.clock.b } : null;
+  if (active && current.clock[active] === 0) {
+    const winner = active === "w" ? "b" : "w";
+    const canMate = game.board().flat().filter(piece => piece?.color === winner).length > 1;
+    return save({ ...room, clock: updatedClock, ending: canMate ? { type: "time", winner } : { type: "draw" } }, side);
+  }
   if (action === "state") return result(200, current);
   if (action === "rematch") {
     if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
     if (current.rematch.includes(side)) return result(200, current);
     if (current.rematch.length) {
       return save({ ...room, white: room.black, black: room.white, moves: [], ending: null,
-        round: current.round + 1, rematch: [] }, side === "w" ? "b" : "w");
+        clock: room.clock ? newClock(room.clock.control) : null, round: current.round + 1, rematch: [] }, side === "w" ? "b" : "w");
     }
     return save({ ...room, rematch: [side] }, side);
   }
@@ -76,15 +98,19 @@ export async function handleRoom(request, store, now = Date.now()) {
   if (!current.ready || current.ending || input.revision !== current.revision)
     return fail(409, "The match changed or is unavailable.");
   if (action === "resign")
-    return save({ ...room, ending: { type: "resignation", winner: side === "w" ? "b" : "w" } }, side);
+    return save({ ...room, clock: updatedClock, ending: { type: "resignation", winner: side === "w" ? "b" : "w" } }, side);
   if (side !== current.turn) return fail(409, "Wait for your opponent’s move.");
   const { from, to, promotion } = input.move || {};
   if (typeof from !== "string" || typeof to !== "string" || !/^[a-h][1-8]$/.test(from) ||
       !/^[a-h][1-8]$/.test(to) || (promotion !== undefined && !["q", "r", "b", "n"].includes(promotion)))
     return fail(400, "Invalid move.");
-  const played = position(room).move({ from, to, promotion });
+  const played = game.move({ from, to, promotion });
   if (!played) return fail(422, "That move is illegal.");
-  return save({ ...room, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
+  if (updatedClock) {
+    updatedClock[side] += updatedClock.increment;
+    updatedClock.since = now;
+  }
+  return save({ ...room, clock: updatedClock, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
 }
 
 export default async function rooms(request) {
