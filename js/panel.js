@@ -22,6 +22,7 @@ addEventListener("hashchange",()=>{
   if(name==="admin"){show(true);return;}
   if(name===address) return; // we set it ourselves
   address=name;
+  if(showInvite(name)) return;
   showHome(viewOf(name));
   if(canResume(name)) resumeMatch();
 });
@@ -42,8 +43,11 @@ document.querySelectorAll("[data-puzzle]").forEach(button=>{
 });
 [1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock("computer-time-control")}));
 setupButtons();
+setupOnline();
 loadProgress(LEVELS);
 const opened=address;
-showHome(viewOf(opened),false);
-if(canResume(opened)) resumeMatch();
+if(!showInvite(opened)){
+  showHome(viewOf(opened),false);
+  if(canResume(opened)) resumeMatch();
+}
 show(location.hash==="#admin");
