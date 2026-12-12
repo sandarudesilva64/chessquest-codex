@@ -100,8 +100,8 @@ h1[tabindex="-1"]:focus{outline:none}
 #demo-board .go:not(.foe):has(svg)::after{display:none}
 #demo-board svg{position:absolute;inset:6%;width:88%;height:88%}
 #game[data-demo] #board,#game[data-demo] .guide,#game[data-demo] .game-controls{display:none}
-.coord{position:absolute;font:800 clamp(11px,3vw,14px)/1 var(--body);color:#14210f;pointer-events:none;z-index:1}
-#board button.d .coord{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
+.coord{position:absolute;font:700 clamp(9px,2.6vw,12px)/1 var(--body);color:#14210f;pointer-events:none;z-index:1}
+#board button.d .coord{color:#fff;text-shadow:0 1px 1px #0009}
 .coord.rank{top:2px;left:3px}
 .coord.file{bottom:2px;right:3px}
 #board button.last-w{background-image:linear-gradient(#ffd60099,#ffd60099)}
