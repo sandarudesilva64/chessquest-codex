@@ -12,7 +12,9 @@ $("step").onclick=auto;
 $("solve").onclick=()=>{const target=ctrl;let n=0;const go=()=>{if(ctrl!==target||ctrl.view().over||n++>200)return;auto();setTimeout(go,450);};go();};
 $("close").onclick=()=>show(false);
 $("unlock").onclick=()=>{LEVELS.forEach(l=>saveStars(l.id,3));go("home");};
-$("newtester").onclick=()=>{stats=blank();keepMatch(null);clearProgress();go("home");};
+$("newtester").onclick=()=>{stats=blank();
+  if(ctrl){ctrl.close?.();ctrl=null;} // drop the open game first, or leaving it would save it again
+  keepMatch(null);clearProgress();go("home");};
 let taps=0,timer;
 $("title").onclick=$("hometitle").onclick=()=>{clearTimeout(timer);timer=setTimeout(()=>taps=0,1500);if(++taps===5){taps=0;show($("admin").hidden);}};
 addEventListener("hashchange",()=>{
