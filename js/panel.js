@@ -14,11 +14,11 @@ function panel(){
   $("stats").innerHTML=stats.map((x,k)=>"<tr><td>"+[k+1,x.moves,x.hints,x.undos,x.restarts,x.losses,x.won?Math.round(x.ms/1000)+"s":"-",x.won?"Yes":"No"].join("</td><td>")+"</td></tr>").join("");
 }
 function auto(){const t=hint(LEVELS[level],state);if(t===null)return false;helped=true;history.push(state);state=play(LEVELS[level],state,t);
-  $("msg").textContent=state.over==="win"?"Won by the test panel.":"Moved by the test panel.";draw(true);return !state.over;}
+  $("msg").textContent=state.over==="win"?"Won by the test panel.":"Moved by the test panel.";draw(true);moveSound();return !state.over;}
 function show(on){$("admin").hidden=!on;panel();}
 [...$("jump").children].forEach((b,k)=>b.onclick=()=>load(k));
 $("step").onclick=auto;
-$("solve").onclick=()=>{while(auto());};
+$("solve").onclick=()=>{const go=()=>{if(!$("game").hidden&&auto())setTimeout(go,350);};go();}; // one move at a time, so each can be seen and heard
 $("close").onclick=()=>show(false);
 $("newtester").onclick=()=>{stats=blank();clearProgress();showMap();};
 let taps=0,timer;

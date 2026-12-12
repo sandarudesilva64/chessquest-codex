@@ -30,8 +30,8 @@ function draw(moved){
 function tap(i){
   const l=LEVELS[level];
   if(state.over) return;
-  if(i===state.knight){$("msg").textContent="That is your knight. Now tap an orange mark.";return;}
-  if(!targets(l,state).includes(i)){$("msg").textContent="The knight can't reach that square in one jump.";return;}
+  if(i===state.knight){$("msg").textContent="That is your knight. Now tap an orange mark.";sound("no");return;}
+  if(!targets(l,state).includes(i)){$("msg").textContent="The knight can't reach that square in one jump.";sound("no");return;}
   history.push(state);state=play(l,state,i);
   if(state.over==="win"&&!helped) saveWin(l.id,state.moves);
   const st=stats[level];
@@ -43,17 +43,19 @@ function tap(i){
     state.over==="queened"?"A pawn got through. Take the move back or restart.":
     state.took?"Captured!":l.moving?"Your move.":"Keep going.";
   draw(true);
-  sound(state.over==="win"?"win":state.over?"lose":state.took?"capture":"move");
+  moveSound();
 }
+function moveSound(){sound(state.over==="win"?"win":state.over?"lose":state.took?"capture":"move");}
 $("hint").onclick=()=>{
   const l=LEVELS[level],t=hint(l,state);
   bump("hints");
+  sound("hint");
   draw();
   if(t===null){$("msg").textContent="You can't win from here. Take a move back, then ask again.";return;}
   cells[t].classList.add("hint");
   $("msg").textContent="Try the square with the gold border."+(l.moving&&state.foes.length===1?" Tip: a pawn can't move forward while your knight is right in front of it.":"");
 };
-$("undo").onclick=()=>{bump("undos");state=history.pop();$("msg").textContent="Move taken back.";draw();};
+$("undo").onclick=()=>{bump("undos");state=history.pop();$("msg").textContent="Move taken back.";draw();sound("back");};
 $("reset").onclick=()=>{if(history.length)stats[level].restarts++;load(level);};
 $("next").onclick=()=>level<LEVELS.length-1?load(level+1):showMap();
 $("tomap").onclick=()=>showMap();

@@ -7,7 +7,7 @@ function sound(name){
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
     if(audio.state!=="running") audio.resume(); // some browsers start audio paused
-    const notes={move:[523],capture:[659,988],win:[523,659,784,1047],lose:[440,330,220]}[name];
+    const notes={move:[523],capture:[659,988],win:[523,659,784,1047],lose:[440,330,220],no:[196],hint:[784],back:[392]}[name];
     notes.forEach((f,k)=>{
       const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+k*.13;
       o.type="triangle"; o.frequency.value=f;
