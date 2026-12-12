@@ -91,8 +91,14 @@ function draw(moved){
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
     b.dataset.ready=1;
+    // letters along the bottom, numbers up the left side (whichever way the board is turned)
+    b.querySelectorAll(".coord").forEach(label=>label.remove());
+    const flipped=$("board").dataset.flipped==="true", file="abcdefgh"[i%size], rank=size-Math.floor(i/size);
+    const label=(kind,text)=>{const e=document.createElement("span");e.className="coord "+kind;e.textContent=text;e.setAttribute("aria-hidden","true");b.appendChild(e);};
+    if(i%size===(flipped?size-1:0)) label("rank",rank);
+    if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
-    const square=size===8?SQUARES[i]:"Row "+(Math.floor(i/size)+1)+", column "+(i%size+1);
+    const square=file+rank;
     b.setAttribute("aria-label",square+": "+(p?(current.local?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":""));
   });
   renderClocks(ctrl.clockView?.());
@@ -178,6 +184,7 @@ function setupButtons(){
     const board=$("board");
     board.dataset.flipped=String(board.dataset.flipped!=="true");
     $("flip-board").setAttribute("aria-pressed",board.dataset.flipped);
+    draw(); // move the letters and numbers to the new edges
   };
   $("save-pgn").onclick=()=>{
     const url=URL.createObjectURL(new Blob([ctrl.pgn()],{type:"application/x-chess-pgn"}));
