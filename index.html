@@ -36,6 +36,8 @@
   </section>
   <section id="puzzles" class="menu-view" aria-labelledby="puzzles-title" hidden>
     <h1 id="puzzles-title" tabindex="-1">Puzzles</h1>
+    <div class="row"><button id="daily-puzzle" class="primary">Daily challenge</button><span id="daily-status" role="status"></span></div>
+    <div class="row"><button id="mate-practice">Checkmate practice</button></div>
     <p>Choose a challenge. Each mode generates a new board you can replay or skip.</p>
     <div class="mode-links">
       <button data-puzzle="capture"><strong>Capture the guards</strong><span>Take all three pawns with one piece</span></button>
@@ -57,6 +59,7 @@
       <div><dt>Adventure levels</dt><dd id="kingdom-levels"></dd></div>
       <div><dt>Stars earned</dt><dd id="kingdom-stars"></dd></div>
       <div><dt>Puzzles solved</dt><dd id="kingdom-puzzles"></dd></div>
+      <div><dt>Daily streak</dt><dd id="kingdom-streak"></dd></div>
     </dl>
     <h2>Board themes</h2>
     <div class="mode-links" id="themes"></div>
@@ -79,8 +82,10 @@
     <button id="undo">Take back</button>
     <button id="reset">Restart</button>
     <button class="mute">Sound: on</button>
+    <button id="flip-board" hidden aria-pressed="false">Flip board</button>
     <button id="tomap">Map</button>
     <button id="next" class="primary" hidden>Next level</button>
+    <details id="move-history" hidden><summary>Move history</summary><ol id="move-list"></ol><button id="save-pgn">Download PGN</button></details>
   </div>
   </section>
   <section id="admin" hidden aria-label="Test panel">
