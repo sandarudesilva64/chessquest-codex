@@ -128,7 +128,7 @@ function draw(moved){
     const square=file+rank;
     b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":"")+(v.marks.w.includes(i)||v.marks.b.includes(i)?", part of the last move":""));
   });
-  renderClocks(ctrl.clockView?.());
+  renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
   $("last-key").hidden=!v.marks.w.length&&!v.marks.b.length;
   $("key-black").hidden=!v.marks.b.length;
   $("count").textContent=v.count;
