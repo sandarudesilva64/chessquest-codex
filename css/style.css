@@ -205,3 +205,12 @@ h1[tabindex="-1"]:focus{outline:none}
 #board button[data-drag-origin] svg{opacity:.25}
 .board-drag-ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);cursor:grabbing}
 .board-drag-ghost svg{display:block;width:100%;height:100%}
+
+/* Promotion picker: sits exactly over the board */
+#promotion{position:absolute;top:0;left:0;width:100%;aspect-ratio:1;z-index:2;background:#0006;border-radius:10px}
+#promotion-menu{position:absolute;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;background:var(--panel);box-shadow:0 6px 20px #0008}
+#promotion-menu.up{flex-direction:column-reverse}
+#promotion-menu button{border:0;margin:0;padding:2px;width:100%;aspect-ratio:1;background:#f4f4f0;cursor:pointer}
+#promotion-menu button:hover,#promotion-menu button:focus-visible{background:var(--gold)}
+#promotion-menu svg{display:block;width:100%;height:100%}
+#promotion-menu #cancel-promotion{aspect-ratio:2;font:700 1.3rem/1 var(--body);color:#444;background:#dcdcd6}

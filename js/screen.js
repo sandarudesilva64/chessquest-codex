@@ -194,20 +194,34 @@ function draw(moved){
   $("undo").disabled=reviewing||!v.canUndo;
   $("hint").hidden=!!current.local||online;
   $("hint").disabled=reviewing||!!v.over||!!v.promotion;
-  const promotion=$("promotion");
-  const picker=promotion.querySelector("select");
-  if(v.promotion&&promotion.hidden){
-    promotion.hidden=false;picker.value="";picker.focus();
-  }else if(!v.promotion&&!promotion.hidden){
-    const hadFocus=promotion.contains(document.activeElement);
-    promotion.hidden=true;
-    if(hadFocus) cells.find(cell=>cell.tabIndex===0)?.focus();
-  }
+  showPromotion(v);
   const next=nextStep(v);
   $("next").hidden=!next;
   if(next){$("next").textContent=next[0];$("next").onclick=next[1];}
   persist();
   panel();
+}
+// Like chess.com: a column of pieces that starts on the square the pawn is moving to
+function showPromotion(v){
+  const overlay=$("promotion");
+  if(!v.promotion){
+    if(overlay.hidden) return;
+    const hadFocus=overlay.contains(document.activeElement);
+    overlay.hidden=true;
+    if(hadFocus) cells.find(cell=>cell.tabIndex===0)?.focus();
+    return;
+  }
+  const opening=overlay.hidden;
+  overlay.hidden=false;
+  const area=overlay.getBoundingClientRect(), square=cells[v.promoteAt].getBoundingClientRect();
+  const down=square.top+square.height/2<area.top+area.height/2, menu=$("promotion-menu");
+  menu.classList.toggle("up",!down);
+  menu.style.left=(square.left-area.left)/area.width*100+"%";
+  menu.style.width=square.width/area.width*100+"%";
+  menu.style.top=down?(square.top-area.top)/area.height*100+"%":"auto";
+  menu.style.bottom=down?"auto":(area.bottom-square.bottom)/area.height*100+"%";
+  menu.querySelectorAll("[data-promote]").forEach(b=>b.innerHTML=piece(b.dataset.promote.toUpperCase(),v.promoteWhite));
+  if(opening) menu.querySelector("button").focus();
 }
 function nextStep(v){
   if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>go("puzzles")]:null;
@@ -385,9 +399,13 @@ function setupButtons(){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   $("cancel-promotion").onclick=()=>after(ctrl?.cancelPromotion?.());
-  $("promotion").querySelector("select").onchange=event=>{
-    if(event.target.value) after(ctrl?.promote?.(event.target.value));
-  };
+  document.querySelectorAll("[data-promote]").forEach(b=>b.onclick=()=>after(ctrl?.promote?.(b.dataset.promote)));
+  $("promotion").addEventListener("click",event=>{ // tapping outside the pieces cancels
+    if(event.target===$("promotion")) after(ctrl?.cancelPromotion?.());
+  });
+  $("promotion").addEventListener("keydown",event=>{
+    if(event.key==="Escape") after(ctrl?.cancelPromotion?.());
+  });
   $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
   $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;

@@ -165,7 +165,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const threatened=threat?SQUARES.indexOf(threat.to):-1;
       const marks={w:[],b:[]}; // the latest move by each side
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
-      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
+      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,promoteAt:pending?SQUARES.indexOf(pending.to):null,promoteWhite:game.turn()==="w",risk:[king,threatened].filter(i=>i>=0),threatened,
         count:l.type==="special"?"Special move":l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
         over,canUndo:l.type!=="special"&&l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
