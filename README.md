@@ -27,8 +27,9 @@ open `index.html` in a browser.
 | `js/home.js` | Home screen and level map |
 | `js/progress.js` | Saved stars |
 | `js/sound.js`, `js/art.js` | Sounds and pictures |
-| `js/panel.js` | Test panel (tap a title five times) |
+| `js/panel.js` | Test panel (tap a title five times; only when run on your own computer) |
 | `js/vendor/chess.js` | Chess rules library by Jeff Hlywa (BSD licence, see `chess.LICENSE`) |
+| `icons/`, `manifest.webmanifest` | App icon, link preview picture, and add-to-home-screen settings |
 
 ## Check your changes
 `node tests/levels.test.js` confirms every level can still be won.
