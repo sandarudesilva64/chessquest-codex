@@ -1,8 +1,8 @@
 // The home screen: adventure map, puzzles, free play and board colours
 const CHAPTERS=[
-  {first:"escape",title:"Out of the Forest",story:"Ollie: We’ve lost the path. Help our knight reach the flag, and I’ll show you the way to the fortress."},
-  {first:"rook",title:"The Broken Fortress",story:"Ollie: There’s a way through the old walls. Gather the other pieces and learn what each can do. We’ll need them together."},
-  {first:"check",title:"The Dark King’s Keep",story:"Ollie: We’ve reached the keep. Learn to protect your king and trap theirs, then challenge the Dark King."}
+  {first:"escape",art:"forest",title:"Out of the Forest",story:"Ollie: We’ve lost the path. Help our knight reach the flag, and I’ll show you the way to the fortress."},
+  {first:"rook",art:"fortress",title:"The Broken Fortress",story:"Ollie: There’s a way through the old walls. Gather the other pieces and learn what each can do. We’ll need them together."},
+  {first:"check",art:"keep",title:"The Dark King’s Keep",story:"Ollie: We’ve reached the keep. Learn to protect your king and trap theirs, then challenge the Dark King."}
 ];
 const THEMES=[
   {id:"forest",name:"Forest",stars:0},
@@ -44,33 +44,64 @@ function showHome(view="home",focus=true){
   renderResume();
   $("game").hidden=true;setMenu(view);
   if(view==="online") refreshOnlineLobby();
-  $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";
+  const starCount=totalStars();
+  const stars=starCount+" of "+LEVELS.length*3+" stars";
+  $("summary").textContent="★ "+stars+" · "+extra.puzzles+(extra.puzzles===1?" puzzle solved":" puzzles solved");
+  $("adventure-progress").textContent="★ "+stars;
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
-  $("continue").textContent=next<0?"Replay adventure":next===0?"Start adventure":"Continue adventure";
-  $("continue").onclick=()=>next<0?go("adventure"):openGame({kind:"level",k:next});
-  const path=$("path");
-  path.replaceChildren();
-  let list;
-  LEVELS.forEach((l,k)=>{
-    const chapter=CHAPTERS.find(chapter=>chapter.first===l.id);
-    if(chapter){
-      const section=document.createElement("section");
-      const title=document.createElement("h2");
-      title.textContent=chapter.title;
-      list=document.createElement("ol");list.className="chapter-path";list.start=k+1;
-      section.append(title,list);path.append(section);
-    }
-    const li=document.createElement("li"), b=document.createElement("button"), open=unlocked(LEVELS,done,k), got=done[l.id];
-    b.innerHTML="<b>"+(k+1)+"</b><span>"+l.title+"<small>"+(got?"★".repeat(got)+"☆".repeat(3-got):open?"Play":"Finish level "+k+" to unlock")+"</small></span>";
-    b.className=got?"done":"";b.disabled=!open;
-    b.onclick=()=>openGame({kind:"level",k});
-    li.appendChild(b);list.append(li);
-  });
+  $("continue").textContent=next===0?"Start adventure":next<0?"Replay adventure":"Continue adventure";
+  if(view==="adventure") renderAdventure(next);
   $("daily-status").textContent=extra.daily.includes(dailyDate())?"Completed today":"New board each day";
   renderKingdom();
   panel();
   if(focus) $(view).querySelector("h1").focus();
 }
+
+function renderAdventure(next){
+  const current=next<0?LEVELS.length-1:next;
+  const starts=CHAPTERS.map(chapter=>LEVELS.findIndex(level=>level.id===chapter.first));
+  $("path").replaceChildren(...CHAPTERS.map((chapter,index)=>{
+    const first=starts[index], end=starts[index+1]??LEVELS.length;
+    const levels=LEVELS.slice(first,end);
+    const complete=levels.filter(level=>done[level.id]).length;
+    const section=document.createElement("details");
+    section.className="adventure-chapter";
+    section.dataset.art=chapter.art;
+    section.open=current>=first&&current<end;
+    const title=document.createElement("summary");
+    title.innerHTML='<span><strong></strong><small></small></span><span class="chapter-arrow" aria-hidden="true">⌄</span>';
+    title.querySelector("strong").textContent=chapter.title;
+    title.querySelector("small").textContent=complete+" / "+levels.length+" lessons complete";
+    const list=document.createElement("ol");
+    list.className="chapter-path";
+    list.start=first+1;
+    for(const [offset,level] of levels.entries()){
+      const k=first+offset, available=unlocked(LEVELS,done,k), stars=done[level.id];
+      const item=document.createElement("li"), button=document.createElement("button");
+      button.type="button";
+      button.disabled=!available;
+      button.classList.toggle("done",Boolean(stars));
+      if(k===next) button.setAttribute("aria-current","step");
+      button.innerHTML='<b aria-hidden="true"></b><span class="level-name"></span><small></small>';
+      button.querySelector("b").textContent=k+1;
+      button.querySelector(".level-name").textContent=level.title;
+      const status=button.querySelector("small");
+      status.textContent=stars?"★".repeat(stars)+"☆".repeat(3-stars):available?"Play":"Locked";
+      if(stars) status.setAttribute("aria-label",stars+" out of 3 stars");
+      button.onclick=()=>openGame({kind:"level",k});
+      item.append(button);
+      list.append(item);
+    }
+    section.append(title,list);
+    return section;
+  }));
+}
+
+$("jump-special").onclick=()=>{
+  $("special-title").focus({preventScroll:true});
+  $("special-moves").scrollIntoView({block:"start"});
+};
+$("guided-mode-icon").innerHTML=OWL;
 
 function renderKingdom(){
   const stars=totalStars();
@@ -118,5 +149,8 @@ function setAddress(name){
 const canResume=name=>!!savedMatch&&savedMatch.address===name;
 function go(view){showHome(view);setAddress(addressOf(view));}
 document.querySelectorAll("[data-view]").forEach(button=>{
-  button.addEventListener("click",()=>go(button.dataset.view));
+  button.addEventListener("click",()=>{
+    go(button.dataset.view);
+    if(button.dataset.focus) $(button.dataset.focus).focus();
+  });
 });
