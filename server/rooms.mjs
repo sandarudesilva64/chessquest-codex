@@ -35,7 +35,7 @@ function state(code, room, side, now, game = position(room)) {
   }
   return { clock, code, side, ready: Boolean(room.black), revision: room.revision,
     moves: room.moves, turn, check: game.in_check(), ending, drawOffer: ending ? null : room.drawOffer ?? null, round: room.round || 1,
-    rematch: room.rematch || [] };
+    rematch: room.rematch || [], drawDeclinedFor: ending ? null : room.drawDeclinedFor ?? null };
 }
 
 export async function handleRoom(request, store, now = Date.now()) {
@@ -91,7 +91,7 @@ export async function handleRoom(request, store, now = Date.now()) {
     if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
     if (current.rematch.includes(side)) return result(200, current);
     if (current.rematch.length) {
-      return save({ ...room, white: room.black, black: room.white, moves: [], ending: null, drawOffer: null,
+      return save({ ...room, white: room.black, black: room.white, moves: [], ending: null, drawOffer: null, drawDeclinedFor: null,
         clock: room.clock ? newClock(room.clock.control) : null, round: current.round + 1, rematch: [] }, side === "w" ? "b" : "w");
     }
     return save({ ...room, rematch: [side] }, side);
@@ -101,14 +101,14 @@ export async function handleRoom(request, store, now = Date.now()) {
     return fail(409, "The match changed or is unavailable.");
   if (action === "offer_draw") {
     if (current.drawOffer) return fail(409, "A draw offer is already pending.");
-    return save({ ...room, drawOffer: side }, side);
+    return save({ ...room, drawOffer: side, drawDeclinedFor: null }, side);
   }
   if (action === "accept_draw" || action === "decline_draw") {
     if (!current.drawOffer || current.drawOffer === side)
       return fail(409, "There is no draw offer to respond to.");
     return action === "accept_draw"
       ? save({ ...room, drawOffer: null, clock: updatedClock, ending: { type: "draw", reason: "agreement" } }, side)
-      : save({ ...room, drawOffer: null }, side);
+      : save({ ...room, drawOffer: null, drawDeclinedFor: current.drawOffer }, side);
   }
   if (action === "resign")
     return save({ ...room, clock: updatedClock, ending: { type: "resignation", winner: side === "w" ? "b" : "w" } }, side);
@@ -123,5 +123,5 @@ export async function handleRoom(request, store, now = Date.now()) {
     updatedClock[side] += updatedClock.increment;
     updatedClock.since = now;
   }
-  return save({ ...room, clock: updatedClock, drawOffer: null, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
+  return save({ ...room, clock: updatedClock, drawOffer: current.drawOffer === side ? side : null, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
 }
