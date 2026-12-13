@@ -200,3 +200,8 @@ h1[tabindex="-1"]:focus{outline:none}
 #room-result{position:relative;width:min(100%,310px);padding:20px;background:var(--panel);box-shadow:0 12px 32px #0006}
 #room-result-title{font-size:clamp(1.8rem,5vw,2.5rem);padding-inline-end:30px}
 #room-dismiss-result{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:1.5rem;cursor:pointer}
+
+#board button[data-drag-piece]{cursor:grab;touch-action:none}
+#board button[data-drag-origin] svg{opacity:.25}
+.board-drag-ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);cursor:grabbing}
+.board-drag-ghost svg{display:block;width:100%;height:100%}
