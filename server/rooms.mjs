@@ -1,6 +1,6 @@
+// Online room rules. The host supplies the storage (see cloudflare/worker.mjs).
 import { createHash, randomBytes } from "node:crypto";
-import { getStore } from "@netlify/blobs";
-import chess from "../../js/vendor/chess.js";
+import chess from "../js/vendor/chess.js";
 
 const { Chess } = chess;
 const controls = new Set(["0+0","180+2","300+0","600+0","900+10"]);
@@ -111,12 +111,4 @@ export async function handleRoom(request, store, now = Date.now()) {
     updatedClock.since = now;
   }
   return save({ ...room, clock: updatedClock, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
-}
-
-export default async function rooms(request) {
-  try { return await handleRoom(request, getStore("chessquest-rooms-v1")); }
-  catch (error) {
-    console.error("Online room request failed", error?.name);
-    return fail(503, "Online rooms are temporarily unavailable.");
-  }
 }

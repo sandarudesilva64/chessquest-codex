@@ -7,8 +7,8 @@ function tokenForRoom(){
   return playerToken ||= onlineSession?.token || crypto.randomUUID().replaceAll("-","");
 }
 async function roomRequest(action,code,fields={}){
-  if(location.protocol==="file:") throw Error("Open the Netlify site to play online.");
-  const response=await fetch("/.netlify/functions/rooms",{
+  if(location.protocol==="file:") throw Error("Open the website to play online.");
+  const response=await fetch("/api/rooms",{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,code,token:tokenForRoom(),...fields}),
     signal:AbortSignal.timeout(12000)

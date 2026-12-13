@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleRoom } from "../netlify/functions/rooms.mjs";
+import { handleRoom } from "../server/rooms.mjs";
 
 function setup(){
   const entries = new Map();

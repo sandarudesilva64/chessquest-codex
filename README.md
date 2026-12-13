@@ -38,6 +38,12 @@ Accounts and advertising are still pending.
 
 ## Play a friend online
 
-Open the Netlify site and choose **Play → Play a friend online**. Create a room and share its invite link or room code. A tab can reconnect after refresh from the room lobby. Rooms expire after 24 hours without a move or a player joining.
+Open the website and choose **Play → Play a friend online**. Create a room and share its invite link or room code. A tab can reconnect after refresh from the room lobby. Rooms expire after 24 hours without a move or a player joining.
 
-The Netlify build installs the dependency in `package.json` and publishes the room function in `netlify/functions`. Room state is stored in Netlify Blobs. Online play needs the hosted site or Netlify Dev. Opening `index.html` directly still works for offline modes. The host can choose a time control before creating a room. Timed matches start after White’s first legal move. Online rooms use no accounts.
+## Hosting (Cloudflare Workers, free plan)
+`wrangler.jsonc` describes the site. Cloudflare serves the pages, and `cloudflare/worker.mjs` answers `/api/rooms`, keeping rooms in a Durable Object. `.assetsignore` lists files that are not published.
+
+- Run it locally: `npm install`, then `npm run dev`
+- Publish by hand: `npm run deploy` (normally Cloudflare publishes on each push)
+
+The host can choose a time control before creating a room. Timed matches start after White's first legal move. Online rooms use no accounts. Opening `index.html` directly still works for the offline modes.

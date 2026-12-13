@@ -1,0 +1,12 @@
+.git
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+cloudflare
+server
+tests
+wrangler.jsonc
+package.json
+package-lock.json
+README.md

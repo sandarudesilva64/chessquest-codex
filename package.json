@@ -2,9 +2,11 @@
   "name": "chessquest",
   "private": true,
   "scripts": {
-    "test": "node tests/levels.test.js && node --test tests/rooms.test.mjs"
+    "test": "node tests/levels.test.js && node --test tests/rooms.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
-  "dependencies": {
-    "@netlify/blobs": "^10.0.0"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
