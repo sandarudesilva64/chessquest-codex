@@ -12,6 +12,25 @@ const THEMES=[
   {id:"crown",name:"Crown",boss:true}
 ];
 const menuViews=["home","adventure","puzzles","play","online","kingdom","settings"];
+let resumeCardDismissed=false;
+
+function renderResume(){
+  if(!savedMatch) resumeCardDismissed=false;
+  $("resume").hidden=!savedMatch||resumeCardDismissed;
+  $("resume-play-row").hidden=!savedMatch||!resumeCardDismissed;
+  if(savedMatch) $("resume-text").textContent="Unfinished game: "+savedMatch.title;
+}
+
+$("dismiss-resume").onclick=()=>{
+  resumeCardDismissed=true;
+  renderResume();
+  if(!$("play").hidden) $("resume-play-button").focus();
+  else document.querySelector(".menu-view:not([hidden]) h1")?.focus();
+};
+$("resume-play-button").onclick=()=>{
+  resumeCardDismissed=false;
+  resumeMatch();
+};
 function setMenu(view){
   for(const id of menuViews) $(id).hidden=id!==view;
   document.querySelectorAll(".site-header [data-view]").forEach(button=>{
@@ -22,8 +41,7 @@ function setMenu(view){
 function showHome(view="home",focus=true){
   if(!menuViews.includes(view)) view="home";
   leaveGame();ctrl=null;current=null;closeDemo();
-  $("resume").hidden=!savedMatch;
-  if(savedMatch) $("resume-text").textContent="Unfinished game: "+savedMatch.title;
+  renderResume();
   $("game").hidden=true;setMenu(view);
   if(view==="online") refreshOnlineLobby();
   $("summary").textContent="★ "+totalStars()+" of "+LEVELS.length*3+" stars   ·   "+extra.puzzles+" puzzles solved";

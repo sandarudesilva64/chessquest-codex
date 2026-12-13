@@ -32,7 +32,11 @@
       <button data-view="settings">Settings</button>
     </nav>
   </header>
-  <div id="resume" class="row" hidden><span id="resume-text"></span><button type="button" id="resume-button" class="primary">Resume game</button></div>
+  <div id="resume" class="row" hidden>
+    <span id="resume-text"></span>
+    <button type="button" id="resume-button" class="primary">Resume</button>
+    <button type="button" id="dismiss-resume" aria-label="Dismiss resume card">×</button>
+  </div>
   <section id="home" class="menu-view" aria-labelledby="hometitle">
     <div class="hero">
       <h1 id="hometitle" tabindex="-1">Your chess adventure</h1>
@@ -70,8 +74,8 @@
     </div>
   </section>
   <section id="play" class="menu-view" aria-labelledby="play-title" hidden>
-    <h1 id="play-title" tabindex="-1">Play the computer</h1>
-    <p>Choose a difficulty for a full game. You play White and move first.</p>
+    <h1 id="play-title" tabindex="-1">Play chess</h1>
+    <div id="resume-play-row" class="row" hidden><button type="button" id="resume-play-button">Resume saved game</button></div>
     <div class="row"><button id="guided-match" class="primary">Guided Match with Ollie</button></div>
     <div class="row"><button data-view="online" class="primary">Play a friend online</button></div>
     <h2>Two-player match</h2>
@@ -86,6 +90,7 @@
     </label></div>
     <div class="row"><button id="play-local">Two players on this device</button></div>
     <h2>Play the computer</h2>
+    <p>Choose a difficulty. You play White.</p>
     <details><summary>Optional computer clock</summary>
       <label>Time control <select id="computer-time-control" class="time-control">
         <option value="0+0">Untimed</option>

@@ -107,8 +107,10 @@ h1[tabindex="-1"]:focus{outline:none}
 .coord.file{bottom:2px;right:3px}
 #board button.last-w{background-image:linear-gradient(#ffd60099,#ffd60099)}
 #board button.last-b{background-image:linear-gradient(#2f80ed88,#2f80ed88)}
-#resume{background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:10px 14px;justify-content:space-between}
-#resume button{min-height:44px}
+#resume{background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:4px 6px 4px 12px;flex-wrap:nowrap;gap:4px}
+#resume-text{flex:1;min-width:0;font-size:.875rem;line-height:1.25;overflow-wrap:anywhere}
+#resume button{flex:none;min-height:44px;padding:4px 12px;font-size:.875rem}
+#resume #dismiss-resume{width:44px;padding:0;border:0;border-radius:8px;font-size:1.4rem}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game-controls button,.menu-view .row button{min-height:44px}
 .game-controls #count{flex-basis:100%}
@@ -213,10 +215,13 @@ h1[tabindex="-1"]:focus{outline:none}
 #more[open] summary{width:max-content}
 #more[open] summary::after{content:"▴"}
 #more .row{margin-top:8px;padding:10px;border-radius:12px;background:var(--panel)}
-/* On phones a match gets a small heading, so the board sits higher */
+/* Keep Ollie's match feedback visible above the board on phones. */
 @media (max-width:739px){
-  #game[data-match] #title{font-size:1.15rem;margin:0}
+  #game[data-match] #title{order:-1;font-size:1.15rem;margin:0}
   #game[data-match] #mission-intro{display:none}
+  #game[data-match] .guide{order:-1;align-items:center;gap:8px}
+  #game[data-match] #owl{width:30px;height:30px}
+  #game[data-match] #msg{min-height:0;font-size:1rem;line-height:1.25;padding:5px 9px}
 }
 
 /* Phones: moves run sideways below the board, like a chess app */
