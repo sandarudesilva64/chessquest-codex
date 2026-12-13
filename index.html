@@ -145,11 +145,25 @@
       <span id="room-details"></span>
       <button type="button" id="room-invite">Copy invite link</button>
       <button type="button" id="room-offer-draw" hidden>Offer draw</button>
-      <button type="button" id="room-accept-draw" hidden>Accept draw</button>
-      <button type="button" id="room-decline-draw" hidden>Decline draw</button>
-      <span id="room-draw-status" role="status"></span>
+      <section id="room-draw-card" class="match-notice" hidden aria-labelledby="room-draw-title">
+        <h2 id="room-draw-title">Draw offer</h2>
+        <p id="room-draw-status" role="status"></p>
+        <div class="row">
+          <button type="button" id="room-accept-draw" class="primary" hidden>Accept draw</button>
+          <button type="button" id="room-decline-draw" hidden>Decline draw</button>
+        </div>
+      </section>
       <button type="button" id="room-resign">Resign</button>
-      <button type="button" id="room-rematch" hidden>Request rematch</button>
+      <section id="room-result" class="match-notice" hidden aria-labelledby="room-result-title">
+        <div role="status">
+          <h2 id="room-result-title"></h2>
+          <p id="room-result-reason"></p>
+        </div>
+        <div class="row">
+          <button type="button" id="room-rematch" class="primary">Request rematch</button>
+          <button type="button" id="room-review" hidden>Review game</button>
+        </div>
+      </section>
       <span id="room-connection" role="status"></span>
       <p id="room-feedback" role="status"></p>
     </div>
@@ -176,6 +190,16 @@
     </details>
   </div>
   </section>
+  <dialog id="room-resign-dialog" aria-labelledby="room-resign-title">
+    <form method="dialog">
+      <h2 id="room-resign-title">Resign match?</h2>
+      <p>Your opponent will win the game.</p>
+      <div class="row">
+        <button value="cancel" autofocus>Keep playing</button>
+        <button value="resign">Resign</button>
+      </div>
+    </form>
+  </dialog>
   <section id="admin" hidden aria-label="Test panel">
     <h2>Test panel</h2>
     <div class="row" id="jump"></div>
