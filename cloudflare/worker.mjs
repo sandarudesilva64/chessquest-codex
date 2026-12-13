@@ -7,6 +7,7 @@ const day = 24 * 60 * 60 * 1000;
 // One object holds every room. It handles storage calls one at a time, so two
 // players can't overwrite each other. Plenty for friends; split per room if it gets busy.
 export class Rooms extends DurableObject {
+  seen = new Map();
   store() {
     const storage = this.ctx.storage;
     return {
@@ -23,7 +24,7 @@ export class Rooms extends DurableObject {
     };
   }
   async fetch(request) {
-    return handleRoom(request, this.store());
+    return handleRoom(request, this.store(), Date.now(), this.seen);
   }
   // once a day, delete expired rooms so storage doesn't grow
   async alarm() {

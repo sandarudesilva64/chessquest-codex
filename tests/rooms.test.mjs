@@ -5,6 +5,7 @@ import { handleRoom } from "../server/rooms.mjs";
 function setup(){
   const entries = new Map();
   let version = 0, now = 0;
+  const seen = new Map();
   const store = {
     async getWithMetadata(key){ return structuredClone(entries.get(key)); },
     async setJSON(key,data,{onlyIfNew,onlyIfMatch}){
@@ -21,7 +22,7 @@ function setup(){
         method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action,token,...payload})
       });
-      const response=await handleRoom(request,store,now);
+      const response=await handleRoom(request,store,now,seen);
       return {status:response.status, body:await response.json()};
     }
   };
@@ -118,4 +119,15 @@ test("a declined draw offer is forgotten after the next move",async()=>{
   assert.equal(declined.drawDeclinedFor,"w");
   const moved=(await send("move",white,{code,revision:declined.revision,move:{from:"e2",to:"e4"}})).body;
   assert.equal(moved.drawDeclinedFor,null);
+});
+
+test("a player who stops asking for news shows as away until they return",async()=>{
+  const {send,advance}=setup();
+  const {code}=(await send("create",white)).body;
+  await send("join",black,{code});
+  assert.equal((await send("state",white,{code})).body.opponentAway,false);
+  advance(13000);
+  assert.equal((await send("state",white,{code})).body.opponentAway,true);
+  await send("state",black,{code});
+  assert.equal((await send("state",white,{code})).body.opponentAway,false);
 });

@@ -1,5 +1,5 @@
 // Private rooms use a player token kept in this browser tab.
-let onlineRoom=null,onlineTimer=null,onlinePending=false;
+let onlineRoom=null,onlineTimer=null,onlinePending=false,opponentAway=false;
 let onlineSession,onlineClockAnchor=null,onlineClockTimer=null;
 try{onlineSession=JSON.parse(sessionStorage.getItem("chessquest-online"));}catch{}
 let playerToken;
@@ -97,11 +97,12 @@ async function pollRoom(code){
   const state=await roomRequest("state",code);
   if(current?.kind!=="online"||onlineRoom?.code!==code) return;
   syncRoom(state);
-  $("room-connection").textContent="";
+  if(opponentAway!==Boolean(state.opponentAway)){opponentAway=Boolean(state.opponentAway);draw();}
+  $("room-connection").textContent=opponentAway?"Your friend has disconnected or left the app. Waiting for them to come back…":"";
   return state;
 }
 function closeOnlineRoom(){
-  clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;
+  clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;opponentAway=false;
   if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
   clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;
 }

@@ -5,6 +5,7 @@ import chess from "../js/vendor/chess.js";
 const { Chess } = chess;
 const controls = new Set(["0+0","180+2","300+0","600+0","900+10"]);
 const lifetime = 24 * 60 * 60 * 1000;
+const awayAfter = 12000; // each open game asks for news every few seconds
 const result = (status, payload) => Response.json(payload, {
   status, headers: { "Cache-Control": "no-store" }
 });
@@ -38,7 +39,8 @@ function state(code, room, side, now, game = position(room)) {
     rematch: room.rematch || [], drawDeclinedFor: ending ? null : room.drawDeclinedFor ?? null };
 }
 
-export async function handleRoom(request, store, now = Date.now()) {
+// seen = when each player last asked, kept in memory so polling writes nothing to storage
+export async function handleRoom(request, store, now = Date.now(), seen = new Map()) {
   if (request.method !== "POST") return fail(405, "Use POST.");
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     return fail(415, "Expected JSON.");
@@ -77,6 +79,11 @@ export async function handleRoom(request, store, now = Date.now()) {
     return save({ ...room, black: token }, "b");
   }
   if (!side) return fail(403, "Join this room before playing.");
+  seen.set(code + token, now);
+  const opponent = side === "w" ? room.black : room.white;
+  // after a server restart nothing is remembered, so start timing from now
+  if (opponent && !seen.has(code + opponent)) seen.set(code + opponent, now);
+  const opponentAway = Boolean(opponent) && now - seen.get(code + opponent) > awayAfter;
   const game = position(room);
   const current = state(code, room, side, now, game);
   const active = current.clock?.active;
@@ -86,7 +93,7 @@ export async function handleRoom(request, store, now = Date.now()) {
     const canMate = game.board().flat().filter(piece => piece?.color === winner).length > 1;
     return save({ ...room, clock: updatedClock, ending: canMate ? { type: "time", winner } : { type: "draw" } }, side);
   }
-  if (action === "state") return result(200, current);
+  if (action === "state") return result(200, { ...current, opponentAway });
   if (action === "rematch") {
     if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
     if (current.rematch.includes(side)) return result(200, current);

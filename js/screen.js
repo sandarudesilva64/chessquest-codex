@@ -143,7 +143,7 @@ function renderPlayers(fullMatch,moves){
     $("player-"+side).hidden=!fullMatch;
     if(!fullMatch) continue;
     const color=side==="w"?"White":"Black";
-    const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":" · Opponent"):
+    const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":opponentAway?" · Disconnected":" · Opponent"):
       current.local?color:color+" · "+(side===(current.player||"w")?"You":RIVALS[current.rival]?.[0]||"Computer");
     $("player-name-"+side).textContent=name;
     const captures=moves.filter(move=>move.color===side&&move.captured).map(move=>move.captured);
