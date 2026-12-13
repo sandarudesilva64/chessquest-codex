@@ -165,6 +165,9 @@ function chessGame(l,redraw,updateClock=()=>{}){
         count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
         over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
+    canDrag(i){
+      return !over&&!busy&&!pending&&canMoveOnline()&&game.get(SQUARES[i])?.color===game.turn();
+    },
     tap(i){
       const expired=timeExpired();if(expired) return expired;
       if(over||busy||pending||!canMoveOnline()) return null;
