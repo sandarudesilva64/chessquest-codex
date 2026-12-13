@@ -25,7 +25,7 @@ function persist(){
     keepMatch({...state,helped,title:ctrl.title,address:ctrl.address,what:what.kind==="level"?{kind:"level",id:LEVELS[what.k].id}:what});
   }else if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
 }
-function leaveGame(){persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
+function leaveGame(){cancelBoardDrag();persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
 function resumeMatch(){
   const {what,...state}=savedMatch;
   openGame({...what,...(what.kind==="level"&&{k:LEVELS.findIndex(level=>level.id===what.id)}),resume:state});
@@ -126,6 +126,7 @@ function draw(moved){
   const reviewing=reviewPly!==null;
   const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
   cells.forEach((b,i)=>{
+    b.toggleAttribute("data-drag-piece",!reviewing&&Boolean(ctrl.canDrag?.(i)));
     const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
     b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");
     const html=p?piece(p.t,p.white):tree?TREE:boardView.flag===i?FLAG:"";
@@ -289,7 +290,72 @@ function renderReview(history,v){
     "Reviewing move "+Math.ceil(reviewPly/2)+(reviewPly%2?" · White":" · Black");
   $("save-pgn").disabled=!history.length;
 }
+let boardDrag=null;
+function cancelBoardDrag(){
+  if(!boardDrag) return;
+  const {source,id,ghost}=boardDrag;
+  boardDrag=null;
+  source.removeAttribute("data-drag-origin");
+  ghost?.remove();
+  if(source.hasPointerCapture(id)) source.releasePointerCapture(id);
+}
+function setupBoardDrag(){
+  const board=$("board");
+  let suppressClick=false;
+  board.addEventListener("dragstart",event=>event.preventDefault());
+  board.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary||event.button!==0||boardDrag) return;
+    suppressClick=false;
+    const source=event.target.closest("button[data-drag-piece]");
+    if(!source) return;
+    boardDrag={id:event.pointerId,source,index:cells.indexOf(source),x:event.clientX,y:event.clientY,controller:ctrl};
+    source.setPointerCapture(event.pointerId);
+  });
+  board.addEventListener("pointermove",event=>{
+    const drag=boardDrag;
+    if(!drag||drag.id!==event.pointerId) return;
+    if(!drag.ghost){
+      if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<7) return;
+      if(reviewPly!==null||!ctrl.canDrag?.(drag.index)){cancelBoardDrag();return;}
+      const art=drag.source.querySelector("svg");
+      if(!art){cancelBoardDrag();return;}
+      suppressClick=true;
+      tap(drag.index);
+      const size=drag.source.getBoundingClientRect().width*.88;
+      const ghost=document.createElement("div");
+      ghost.className="board-drag-ghost";
+      ghost.setAttribute("aria-hidden","true");
+      ghost.style.width=ghost.style.height=size+"px";
+      ghost.append(art.cloneNode(true));
+      drag.ghost=ghost;
+      drag.source.setAttribute("data-drag-origin","");
+      document.body.append(ghost);
+    }
+    drag.ghost.style.left=event.clientX+"px";
+    drag.ghost.style.top=event.clientY+"px";
+  });
+  board.addEventListener("pointerup",event=>{
+    const drag=boardDrag;
+    if(!drag||drag.id!==event.pointerId) return;
+    if(drag.ghost&&drag.controller===ctrl&&reviewPly===null&&ctrl.canDrag?.(drag.index)){
+      const target=document.elementFromPoint(event.clientX,event.clientY)?.closest("#board button");
+      const index=cells.indexOf(target);
+      if(ctrl.view().legal.includes(index)) tap(index);
+    }
+    cancelBoardDrag();
+  });
+  for(const name of ["pointercancel","lostpointercapture"]){
+    board.addEventListener(name,event=>{if(boardDrag?.id===event.pointerId) cancelBoardDrag();});
+  }
+  board.addEventListener("click",event=>{
+    if(!suppressClick||event.detail===0) return;
+    suppressClick=false;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  },true);
+}
 function setupButtons(){
+  setupBoardDrag();
   $("review-prev").onclick=()=>setReview(Math.max(0,(reviewPly??ctrl.history().length)-1));
   $("review-next").onclick=()=>setReview(Math.min(ctrl.history().length,reviewPly+1));
   $("review-live").onclick=()=>setReview(null);
