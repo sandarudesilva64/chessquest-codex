@@ -35,16 +35,16 @@ h2{font:800 1.2rem var(--display);margin:0}
 table{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;width:100%}
 th,td{text-align:left;padding:4px 8px 4px 0;white-space:nowrap}
 #home,#game{display:flex;flex-direction:column;gap:12px}
-#path{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:28px}
-#path li{position:relative;width:78%}
-#path li:nth-child(even){align-self:flex-end}
-#path li+li::after{content:"";position:absolute;left:50%;top:100%;height:28px;border-left:5px dotted var(--muted)}
-#path button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;font:700 1rem var(--body);color:var(--fg);background:var(--panel);border:3px solid var(--accent);border-radius:16px;padding:12px;cursor:pointer}
-#path button.done{border-color:var(--gold)}
-#path button:disabled{border-color:var(--dark);opacity:.6;cursor:default}
-#path b{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);color:var(--panel);font:800 1.1rem var(--display)}
-#path .done b{background:var(--gold);color:#1d2b22}
-#path small{display:block;font-weight:400;color:var(--muted)}
+.chapter-path{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:28px}
+.chapter-path li{position:relative;width:78%}
+.chapter-path li:nth-child(even){align-self:flex-end}
+.chapter-path li+li::after{content:"";position:absolute;left:50%;top:100%;height:28px;border-left:5px dotted var(--muted)}
+.chapter-path button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;font:700 1rem var(--body);color:var(--fg);background:var(--panel);border:3px solid var(--accent);border-radius:16px;padding:12px;cursor:pointer}
+.chapter-path button.done{border-color:var(--gold)}
+.chapter-path button:disabled{border-color:var(--dark);opacity:.6;cursor:default}
+.chapter-path b{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--dark);color:var(--panel);font:800 1.1rem var(--display)}
+.chapter-path .done b{background:var(--gold);color:#1d2b22}
+.chapter-path small{display:block;font-weight:400;color:var(--muted)}
 [hidden]{display:none!important}
 .pop::before{content:"";position:absolute;inset:10%;border-radius:50%;border:5px solid var(--gold);animation:pop .45s ease-out forwards;pointer-events:none}
 @keyframes pop{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
@@ -79,8 +79,8 @@ main{max-width:880px;padding-block:clamp(14px,4vw,32px)}
 .mode-links span{font-size:.9rem;color:var(--muted)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 h1[tabindex="-1"]:focus{outline:none}
-#adventure #path{width:100%;max-width:460px;flex-direction:column;gap:18px}
-#adventure #path li+li::after{top:auto;bottom:100%;height:18px}
+#adventure .chapter-path{width:100%;max-width:460px;flex-direction:column;gap:18px}
+#adventure .chapter-path li+li::after{top:auto;bottom:100%;height:18px}
 
 [data-theme="coast"]{--light:#d9e7da;--dark:#568c91}
 .kingdom-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0}
@@ -122,7 +122,7 @@ h1[tabindex="-1"]:focus{outline:none}
 @media (min-width:740px){
   #game{display:grid;max-width:none;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:12px 24px;align-items:start}
   #game #title{grid-column:1/-1}
-  #game #goal{grid-column:1/-1}
+  #game #mission-intro{grid-column:1/-1}
   #game #board{grid-column:1;grid-row:3/5}
   #game #last-key{grid-row:5}
   #game .guide{grid-column:2;grid-row:3}
@@ -154,3 +154,29 @@ h1[tabindex="-1"]:focus{outline:none}
 #room-code{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:8px;padding:8px;width:15ch;min-height:44px}
 #room-tools{flex-basis:100%}
 #room-details,#room-feedback{flex-basis:100%;overflow-wrap:anywhere}
+
+#path{display:grid;gap:24px;width:100%;max-width:460px}
+#path h2{margin-bottom:10px}
+#chapter-story{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--panel)}
+#chapter-story summary{cursor:pointer;font-weight:700}
+#chapter-story p{padding-top:6px}
+[data-theme="crown"]{--light:#f6dfad;--dark:#94633e}
+
+/* Give the board more room during play, while menus keep their compact width. */
+@media (min-width:520px) and (max-width:739px){
+  #game{max-width:580px}
+}
+@media (min-width:740px){
+  main:has(#game:not([hidden])){max-width:1180px}
+  #game{
+    --board-size:clamp(420px, calc(100svh - 205px), 680px);
+    grid-template-columns:minmax(0, min(65%, var(--board-size))) minmax(0, 1fr);
+    column-gap:clamp(20px, 2.5vw, 32px);
+  }
+  #game #title{font-size:clamp(2rem, 3vw, 2.5rem)}
+  #game #goal{font-size:1.05rem}
+  #game #owl{width:60px;height:60px}
+  #game #msg{font-size:1.25rem;padding:12px 14px}
+  .game-controls button{min-height:48px}
+  #game .coord{font-size:clamp(12px, 1.2vw, 15px)}
+}
