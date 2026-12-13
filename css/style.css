@@ -451,3 +451,6 @@ main:has(.menu-view:not([hidden])){max-width:1100px}
 .player-captures strong{font-size:.875rem;margin-left:5px;align-self:center}
 .board-focus .site-header,.board-focus #goal,.board-focus #title{display:none}
 #bot-resign{color:#ffad9a}
+
+/* Opening a screen starts at the top; without this the browser jumps past the header */
+.menu-view,#home{scroll-margin-top:100vh}
