@@ -53,6 +53,14 @@ function openGame(what){
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options",online:"Room lobby"}[parent];
   $("tomap").onclick=()=>go(parent);
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
+  const chapter=what.kind==="level"?CHAPTERS.find(chapter=>chapter.first===l.id):null;
+  const story=$("chapter-story");
+  story.hidden=!chapter;
+  story.open=Boolean(chapter&&!what.seen&&!done[l.id]&&!resume);
+  if(chapter){
+    $("chapter-story-title").textContent=chapter.title+" · A note from Ollie";
+    $("chapter-story-text").textContent=chapter.story;
+  }
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
@@ -195,7 +203,11 @@ function nextStep(v){
 function after(r){
   if(!r) return;
   if(r.stars&&!helped){
-    if(current.kind==="level") saveStars(LEVELS[current.k].id,r.stars);
+    if(current.kind==="level"){
+      const id=LEVELS[current.k].id;
+      if(id==="boss"&&!done.boss) r={...r,msg:r.msg+" You unlocked the Crown board in Kingdom."};
+      saveStars(id,r.stars);
+    }
     if(current.kind==="puzzle"&&(!current.day||!extra.daily.includes(current.day))){
       if(current.day) extra.daily.push(current.day);
       extra.puzzles++;store();
