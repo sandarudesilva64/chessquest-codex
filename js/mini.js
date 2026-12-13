@@ -22,6 +22,7 @@ function miniGame(l){
         legal:!state.over&&sel()?targets(l,state,sel()):[], risk:!state.over&&(l.moving||l.safe)?danger(state):[],
         count:"Moves: "+state.moves+"  (3 stars: "+par+")", over:state.over, canUndo:history.length>0};
     },
+    canDrag(i){return !state.over&&state.mine.some(piece=>piece.s===i);},
     tap(i){
       if(state.over) return null;
       if(state.mine.some(m=>m.s===i)){picked=i;shown=null;return {msg:one()?"That is your hero. Now tap an orange mark.":"Now tap where it should go.",sound:"hint"};}
