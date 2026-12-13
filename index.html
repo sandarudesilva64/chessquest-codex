@@ -57,7 +57,7 @@
       </button>
       <button data-view="play" data-focus="computer-title">
         <span class="mode-icon computer-icon" data-piece="N" aria-hidden="true"></span>
-        <span><strong>Play the computer</strong><span>Choose a difficulty and play</span></span>
+        <span><strong>Play the computer</strong><span>Choose an opponent and play</span></span>
       </button>
       <button data-view="online">
         <span class="mode-icon friend-icon" data-piece="P" aria-hidden="true"></span>
@@ -117,7 +117,9 @@
           <span class="mode-icon computer-icon" data-piece="N" aria-hidden="true"></span>
           <h2 id="computer-title" tabindex="-1">Play the computer</h2>
         </div>
-        <p>Choose a difficulty. You play White.</p>
+        <div id="rivals" role="group" aria-label="Opponent"></div>
+        <p id="rival-label" aria-live="polite"></p>
+        <label>Play as <select id="play-side"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select></label>
         <details class="mode-clock"><summary>Optional computer clock</summary>
           <label>Time control
             <select id="computer-time-control" class="time-control">
@@ -129,7 +131,7 @@
             </select>
           </label>
         </details>
-        <div class="row mode-actions"><button id="play1">Easy</button><button id="play2">Medium</button><button id="play3">Hard</button></div>
+        <div class="row mode-actions"><button id="start-bot" class="primary">Start match</button></div>
       </section>
       <section class="play-mode friend-mode" aria-labelledby="friend-title">
         <div class="mode-heading">
@@ -319,6 +321,8 @@
     <details id="more">
       <summary><span class="action-icon" aria-hidden="true">⋯</span>More</summary>
       <div class="row">
+        <button id="focus-board" hidden>Focus mode</button>
+        <button id="bot-resign" hidden>Resign</button>
         <button id="reset">Restart</button>
         <button class="mute">Sound: on</button>
         <button id="strip-pgn" type="button" hidden>Download moves</button>

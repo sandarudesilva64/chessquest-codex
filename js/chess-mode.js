@@ -14,6 +14,8 @@ function computerThreat(game){
 // which way out of check a move uses
 const answers=(move,need)=>(move.piece==="k"?"move":move.captured?"capture":"block")===need;
 function chessGame(l,redraw,updateClock=()=>{}){
+  const human=l.player||"w";
+  let resigned=false;
   let part=0, game=new Chess(l.lessons?l.lessons[0].fen:l.fens?l.fens[0]:l.fen), picked=null, shown=null, over=null, mistakes=0, busy=false, closed=false;
   let threat=null, pending=null, remote=l.online;
   const canMoveOnline=()=>!remote||(remote.ready&&!remote.ending&&remote.side===game.turn()&&!onlinePending);
@@ -43,7 +45,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
     const winner=side==="w"?"b":"w";
     const loneKing=game.board().flat().filter(piece=>piece?.color===winner).length===1;
     over=loneKing?"draw":winner==="w"?"win":"lost";
-    return {sound:loneKing?"back":over==="win"?"win":"lose",
+    return {sound:loneKing?"back":winner===human?"win":"lose",
       msg:loneKing?"Draw on time. The other side only has a king.":(winner==="w"?"White":"Black")+" wins on time."};
   }
   function commitMove(move){
@@ -93,6 +95,10 @@ function chessGame(l,redraw,updateClock=()=>{}){
         turnName()+" to move."+(game.in_check()?" Check!":"");
       return {moved:true,msg,sound:over==="draw"?"back":over?"win":took?"capture":"move"};
     }
+    if(over&&l.player&&over!=="draw"){
+      const won=game.turn()!==human;
+      return {moved:true,sound:won?"win":"lose",msg:won?l.win:"Checkmate. "+l.bot+" wins."};
+    }
     if(over) return {moved:true,sound:over==="win"?"win":"lose",stars:over==="win"?rate(mistakes):0,
       msg:over==="win"?l.win:over==="lost"?"Checkmate. The dark side wins this one. Take back or restart.":"Draw by "+drawReason()+"."};
     return {moved:true,sound:took?"capture":"move",msg:turnName()+" to move."+(game.in_check()?" "+turnName()+" is in check.":"")};
@@ -129,15 +135,15 @@ function chessGame(l,redraw,updateClock=()=>{}){
     return r;
   }
   function computerTurn(){
-    busy=true;setTimeout(()=>{if(closed||over)return;const computerMove=bestMove(game,l.depth);
+    busy=true;setTimeout(()=>{if(closed||over)return;const computerMove=bestMove(game,l.depth,Math.random,l.rival);
       const expired=timeExpired();if(expired){redraw(expired);return;}
       const reply=commitMove(computerMove);busy=false;const result=report(reply.captured);
       if(l.guided&&!over) result.msg=coach(reply);
       redraw(result);},350);
   }
-  if(l.saved){
+  if(l.saved||l.player==="b"){
     over=ending();
-    if(!over&&!l.local&&game.turn()==="b") computerTurn(); // we left while it was thinking
+    if(!over&&!l.local&&game.turn()!==human) computerTurn(); // we left while it was thinking
   }
   function syncOnline(state){
     remote=state;
@@ -167,7 +173,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
       return {marks,pieces,checkKing:king,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,promoteAt:pending?SQUARES.indexOf(pending.to):null,promoteWhite:game.turn()==="w",risk:[king,threatened].filter(i=>i>=0),threatened,
         count:l.type==="special"?"Special move":l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
-        over,canUndo:l.type!=="special"&&l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
+        over,canUndo:l.type!=="special"&&l.type!=="mate"&&l.type!=="check"&&!busy&&!resigned&&(!!pending||game.history().length>(human==="b"?1:0))};
     },
     canDrag(i){
       return !over&&!busy&&!pending&&canMoveOnline()&&game.get(SQUARES[i])?.color===game.turn();
@@ -177,7 +183,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       if(over||busy||pending||!canMoveOnline()) return null;
       const p=game.get(SQUARES[i]);
       if(p&&p.color===game.turn()){picked=i;shown=null;return {sound:"hint",msg:legal().length?"Now tap where it should go.":"That piece can't move right now."};}
-      if(picked===null) return {sound:"no",msg:l.local?"Select a "+turnName().toLowerCase()+" piece first.":"Tap one of your white pieces first."};
+      if(picked===null) return {sound:"no",msg:l.local?"Select a "+turnName().toLowerCase()+" piece first.":"Select one of your "+turnName().toLowerCase()+" pieces first."};
       if(!legal().includes(i)) return {sound:"no",msg:"You can't move there."};
       const from=SQUARES[picked],to=SQUARES[i];
       if(game.moves({square:from,verbose:true}).some(move=>move.to===to&&move.promotion)){
@@ -205,7 +211,16 @@ function chessGame(l,redraw,updateClock=()=>{}){
       picked=SQUARES.indexOf(m.from);shown=SQUARES.indexOf(m.to);
       return {sound:"hint",msg:l.guided?"Ollie: Try "+m.from+" to "+m.to+". The destination has a gold border.":"Try the square with the gold border."};
     },
-    undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
+    resign(){
+      if(!l.player||over||closed) return null;
+      const expired=timeExpired();
+      if(expired) return expired;
+      if(remaining) Object.assign(remaining,clockView());
+      resigned=true;busy=false;picked=shown=pending=null;
+      over=human==="w"?"lost":"win";
+      return {msg:"You resigned. "+l.bot+" wins.",sound:"lose"};
+    },
+    undo(){if(resigned)return null;if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()!==human)undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return remote||over||busy||pending?null:make(best());},
     history(){return game.history();},
     moveDetails(){return game.history({verbose:true});},
@@ -228,7 +243,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
     },
     pgn(){
       const result=over==="draw"?"1/2-1/2":over==="win"?"1-0":over==="lost"?"0-1":"*";
-      game.header("Event","ChessQuest","White","White","Black",l.local?"Black":"ChessQuest computer","Result",result);
+      game.header("Event","ChessQuest","White",human==="b"?l.bot:"White","Black",l.local||human==="b"?"Black":(l.bot||"ChessQuest computer"),"Result",result);
       return game.pgn();
     },
     status(){return over?"Game finished.":"Use Play best move to step through.";},

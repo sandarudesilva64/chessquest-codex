@@ -26,7 +26,7 @@ function persist(){
     keepMatch({...state,helped,title:ctrl.title,address:ctrl.address,what:what.kind==="level"?{kind:"level",id:LEVELS[what.k].id}:what});
   }else if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
 }
-function leaveGame(){cancelBoardDrag();persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
+function leaveGame(){setBoardFocus(false);cancelBoardDrag();persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
 function resumeMatch(){
   const {what,...state}=savedMatch;
   openGame({...what,...(what.kind==="level"&&{k:LEVELS.findIndex(level=>level.id===what.id)}),resume:state});
@@ -40,6 +40,17 @@ function openGame(what){
      text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
      win:"Checkmate. You beat the computer!",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
+  if(what.kind==="play"&&!what.local){
+    l.player=what.player||"w";
+    l.rival=what.rival;
+    l.bot=RIVALS[l.rival]?.[0]||"Computer";
+    if(RIVALS[l.rival]){
+      l.title="Play against "+l.bot;
+      l.text="You play "+(l.player==="b"?"Black":"White")+". "+RIVALS[l.rival][1];
+      l.start=l.player==="b"?l.bot+" moves first.":"Your move. Good luck!";
+      l.win="Checkmate. You beat "+l.bot+"!";
+    }
+  }
   if(resume) l={...l,saved:resume};
   if(what.kind==="online"){
     onlineRoom=what.room;
@@ -66,7 +77,7 @@ function openGame(what){
     $("chapter-story-title").textContent=chapter.title+" · A note from Ollie";
     $("chapter-story-text").textContent=chapter.story;
   }
-  const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
+  const board=$("board");board.dataset.flipped=String(what.player==="b"||what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
   previousMatchMoves=[];
@@ -124,6 +135,8 @@ function renderClocks(clock){
   }
 }
 function renderPlayers(fullMatch,moves){
+  const balance=moves.reduce((sum,m)=>sum+(m.color==="w"?1:-1)*
+    ((COACH_VALUES[m.captured]||0)+(m.promotion?COACH_VALUES[m.promotion]-1:0)),0);
   const flipped=$("board").dataset.flipped==="true";
   $("board-area").toggleAttribute("data-flipped",flipped);
   for(const side of ["w","b"]){
@@ -131,10 +144,11 @@ function renderPlayers(fullMatch,moves){
     if(!fullMatch) continue;
     const color=side==="w"?"White":"Black";
     const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":" · Opponent"):
-      current.local?color:side==="w"?"White · You":"Black · Computer";
+      current.local?color:color+" · "+(side===(current.player||"w")?"You":RIVALS[current.rival]?.[0]||"Computer");
     $("player-name-"+side).textContent=name;
     const captures=moves.filter(move=>move.color===side&&move.captured).map(move=>move.captured);
-    const strip=$("captures-"+side), key=captures.join("");
+    const lead=side==="w"?balance:-balance;
+    const strip=$("captures-"+side), key=captures.join("")+":"+lead;
     if(strip.dataset.captures!==key){
       strip.dataset.captures=key;
       strip.replaceChildren(...captures.map(type=>{
@@ -143,7 +157,12 @@ function renderPlayers(fullMatch,moves){
         return item;
       }));
     }
-    strip.hidden=!captures.length;
+    if(lead>0&&!strip.querySelector("strong")){
+      const plus=document.createElement("strong");
+      plus.textContent="+"+lead;
+      strip.append(plus);
+    }
+    strip.hidden=!captures.length&&lead<=0;
     const names={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen"};
     strip.setAttribute("aria-label","Captured "+captures.map(type=>names[type]).join(", "));
     strip.setAttribute("role","img");
@@ -189,7 +208,7 @@ function draw(moved){
     if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=file+rank;
-    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
+    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white===(current.player!=="b")?"your ":"enemy ")+names[p.t]:tree?"tree":boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
   renderPlayers(fullMatch,reviewing?moveDetails.slice(0,reviewPly):moveDetails);
@@ -230,7 +249,7 @@ function draw(moved){
     if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
     const winner=online?onlineRoom.ending.winner:v.over==="win"?"w":"b";
     const title=v.over==="draw"?"Draw":current.local?(winner==="w"?"White wins":"Black wins"):
-      winner===(online?onlineRoom.side:"w")?"You won":"You lost";
+      winner===(online?onlineRoom.side:current.player||"w")?"You won":"You lost";
     const heading=$("room-result-title"), reason=$("room-result-reason");
     const message=online?onlineMatchMessage(onlineRoom):$("msg").textContent.replace(/ \(test panel\)$/,"");
     if(heading.textContent!==title) heading.textContent=title;
@@ -244,6 +263,8 @@ function draw(moved){
     if(mobileNewGame.textContent!==rematch.textContent) mobileNewGame.textContent=rematch.textContent;
   }
   $("mobile-new-game").hidden=!ended;
+  $("bot-resign").hidden=current.kind!=="play"||current.local||ended||v.promotion||reviewing;
+  $("focus-board").hidden=!fullMatch;
   $("reset").hidden=online||postgameReview;
   $("undo").hidden=online||reviewing||postgameReview;
   $("flip-board").hidden=!fullMatch||postgameReview;
@@ -295,7 +316,7 @@ function nextStep(v){
   if(!v.over) return null;
   if(current.kind==="special") return current.k<SPECIALS.length-1?["Next special move",()=>openGame({kind:"special",k:current.k+1})]:["Back to the map",()=>go("adventure")];
   if(current.kind==="online") return ["Room lobby",()=>go("online")];
-  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
+  if(current.kind==="play") return ["New game",()=>openGame({kind:"play",player:current.player,rival:current.rival,depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;
   return current.k<LEVELS.length-1?["Next level",()=>openGame({kind:"level",k:current.k+1})]:["Back to the map",()=>go("adventure")];
 }
@@ -505,7 +526,30 @@ function setupBoardDrag(){
     event.preventDefault();
   },true);
 }
+function setBoardFocus(on){
+  document.body.classList.toggle("board-focus",on);
+  $("focus-board").textContent=on?"Exit focus":"Focus mode";
+  $("more").open=false;
+}
 function setupButtons(){
+  $("focus-board").onclick=()=>setBoardFocus(!document.body.classList.contains("board-focus"));
+  $("bot-resign").onclick=()=>{
+    $("more").open=false;
+    if(confirm("Resign this match?")) after(ctrl.resign());
+  };
+  document.addEventListener("keydown",event=>{
+    if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+       $("game").hidden||!ctrl||document.querySelector("dialog[open]")) return;
+    if(event.key==="Escape"&&document.body.classList.contains("board-focus")) return setBoardFocus(false);
+    if(!["play","online"].includes(current?.kind)||!$("room-result-overlay").hidden||
+       event.target.closest("input,select,textarea,#board,summary")||ctrl.view().promotion) return;
+    const action={ArrowLeft:"review-prev",ArrowRight:"review-next",End:"review-live"}[event.key];
+    if(action||event.key==="Home"){
+      event.preventDefault();
+      if(action) $(action).click();
+      else if(ctrl.history().length) setReview(0);
+    }
+  });
   setupBoardDrag();
   $("review-prev").onclick=()=>setReview(Math.max(0,(reviewPly??ctrl.history().length)-1));
   $("review-next").onclick=()=>setReview(Math.min(ctrl.history().length,reviewPly+1));
@@ -518,7 +562,7 @@ function setupButtons(){
   $("review-game").onclick=()=>{
     const moves=ctrl.moveDetails();
     if(!moves.length) return;
-    const side=current.kind==="online"?onlineRoom.side:current.local?null:"w";
+    const side=current.kind==="online"?onlineRoom.side:current.local?null:current.player||"w";
     reviewTip=matchReviewTip(moves,side);
     $("review-tip-text").textContent=reviewTip.text;
     $("move-history").open=true;

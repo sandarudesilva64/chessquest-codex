@@ -441,3 +441,13 @@ main:has(.menu-view:not([hidden])){max-width:1100px}
   .kingdom-stats dt{font-size:.85rem}
   .castle-banner{min-height:135px;display:flex;align-items:center}
 }
+
+#rivals{display:flex;gap:6px;max-width:360px;margin-top:12px}
+#rivals button{flex:1;min-width:0;padding:3px;border:2px solid transparent;border-radius:16px;background:transparent}
+#rivals button[aria-pressed=true]{border-color:var(--accent);background:var(--panel)}
+#rivals img{width:100%;display:block}
+#rival-label{font-weight:700;margin:6px 0 12px}
+#play-side{margin-left:8px;min-height:44px;font-size:1rem}
+.player-captures strong{font-size:.875rem;margin-left:5px;align-self:center}
+.board-focus .site-header,.board-focus #goal,.board-focus #title{display:none}
+#bot-resign{color:#ffad9a}

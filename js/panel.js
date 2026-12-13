@@ -48,7 +48,25 @@ document.querySelectorAll("[data-puzzle]").forEach(button=>{
 document.querySelectorAll("[data-special]").forEach(button=>{
   button.onclick=()=>openGame({kind:"special",k:Number(button.dataset.special)});
 });
-[1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock("computer-time-control")}));
+let selectedRival=0;
+RIVALS.forEach(([name,style],index)=>{
+  const button=document.createElement("button");
+  button.innerHTML='<img alt="" src="images/rival-'+index+'.svg">';
+  button.title=name+" · "+style;
+  button.setAttribute("aria-label",button.title);
+  button.onclick=()=>{
+    selectedRival=index;
+    for(const item of $("rivals").children) item.setAttribute("aria-pressed",String(item===button));
+    $("rival-label").textContent=button.title;
+  };
+  $("rivals").append(button);
+});
+$("rivals").firstElementChild.click();
+$("start-bot").onclick=()=>{
+  const side=$("play-side").value;
+  openGame({kind:"play",rival:selectedRival,depth:RIVALS[selectedRival][2],
+    player:side==="random"?(Math.random()<.5?"w":"b"):side,clock:selectedClock("computer-time-control")});
+};
 setupButtons();
 setupOnline();
 loadProgress(LEVELS);
