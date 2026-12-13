@@ -1,5 +1,6 @@
 // The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
 const $=id=>document.getElementById(id);
+let reviewPly=null, renderedHistory=null;
 let ctrl=null, current=null, cells=[], helped=false, last=null;
 const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
 let stats=blank();
@@ -64,6 +65,7 @@ function openGame(what){
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
+  reviewPly=null;renderedHistory=null;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -118,10 +120,15 @@ function renderClocks(clock){
 }
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
+  const fullMatch=current.kind==="play"||current.kind==="online";
+  const history=fullMatch?ctrl.history():[];
+  if(reviewPly!==null&&(v.promotion||reviewPly>history.length)) reviewPly=null;
+  const reviewing=reviewPly!==null;
+  const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
   cells.forEach((b,i)=>{
-    const p=v.pieces[i], tree=v.trees.includes(i), legal=v.legal.includes(i);
-    b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(v.risk.includes(i)?" risk":"")+(v.selected===i?" sel":"")+(v.shown===i?" hint":"")+(v.marks.w.includes(i)?" last-w":"")+(v.marks.b.includes(i)?" last-b":"");
-    const html=p?piece(p.t,p.white):tree?TREE:v.flag===i?FLAG:"";
+    const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
+    b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");
+    const html=p?piece(p.t,p.white):tree?TREE:boardView.flag===i?FLAG:"";
     if(b.dataset.html!==html){const arrived=moved&&p&&b.dataset.ready;
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
@@ -134,14 +141,13 @@ function draw(moved){
     if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=file+rank;
-    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":v.flag===i?"flag":"empty")+(legal?", you can move here":"")+(v.threatened===i?", threatened by the computer":"")+(v.marks.w.includes(i)||v.marks.b.includes(i)?", part of the last move":""));
+    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
   $("last-key").hidden=!v.marks.w.length&&!v.marks.b.length;
   $("key-black").hidden=!v.marks.b.length;
   $("count").textContent=v.count;
   const online=current.kind==="online";
-  const fullMatch=current.kind==="play"||online;
   $("room-tools").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
@@ -157,24 +163,11 @@ function draw(moved){
   $("flip-board").hidden=!fullMatch;
   $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   $("move-history").hidden=!fullMatch;
-  if(fullMatch){
-    const history=ctrl.history();
-    const rows=[];
-    for(let i=0;i<history.length;i+=2){
-      const row=document.createElement("li");
-      row.textContent=[history[i],history[i+1]].filter(Boolean).join("   ");
-      rows.push(row);
-    }
-    const list=$("move-list");
-    const previousScroll=list.scrollTop;
-    const following=list.scrollHeight-list.clientHeight-previousScroll<=8;
-    list.replaceChildren(...rows);
-    list.scrollTop=following?list.scrollHeight:previousScroll;
-    $("save-pgn").disabled=history.length===0;
-  }
-  $("undo").disabled=!v.canUndo;
+  if(fullMatch) renderReview(history,v);
+  $("review-game").hidden=!fullMatch||!v.over||!history.length;
+  $("undo").disabled=reviewing||!v.canUndo;
   $("hint").hidden=!!current.local||online;
-  $("hint").disabled=!!v.over||!!v.promotion;
+  $("hint").disabled=reviewing||!!v.over||!!v.promotion;
   const promotion=$("promotion");
   const picker=promotion.querySelector("select");
   if(v.promotion&&promotion.hidden){
@@ -224,11 +217,57 @@ function after(r){
   if(r.sound) sound(r.sound);
 }
 function tap(i){
+  if(reviewPly!==null) return;
   const r=ctrl.tap(i), s=stat();
   if(r&&r.moved&&s){s.moves++;if(!s.since)s.since=Date.now();}
   after(r);
 }
+function setReview(ply){
+  reviewPly=ply;
+  draw();
+}
+function renderReview(history,v){
+  const list=$("move-list");
+  const signature=history.join(" ");
+  if(renderedHistory!==signature){
+    const previousScroll=list.scrollTop;
+    const following=list.scrollHeight-list.clientHeight-previousScroll<=8;
+    const rows=[];
+    for(let i=0;i<history.length;i+=2){
+      const row=document.createElement("li");
+      for(const [offset,move] of history.slice(i,i+2).entries()){
+        const button=document.createElement("button");
+        button.type="button";button.textContent=move;button.dataset.ply=i+offset+1;
+        button.setAttribute("aria-label",(i/2+1)+(offset?" Black ":" White ")+move);
+        button.onclick=()=>setReview(i+offset+1);
+        row.append(button);
+      }
+      rows.push(row);
+    }
+    list.replaceChildren(...rows);
+    list.scrollTop=following&&reviewPly===null?list.scrollHeight:previousScroll;
+    renderedHistory=signature;
+  }
+  for(const button of list.querySelectorAll("button")){
+    button.setAttribute("aria-pressed",String(Number(button.dataset.ply)===reviewPly));
+    button.disabled=Boolean(v.promotion);
+  }
+  $("review-prev").disabled=Boolean(v.promotion)||!history.length||reviewPly===0;
+  $("review-next").disabled=reviewPly===null||reviewPly===history.length;
+  $("review-live").disabled=reviewPly===null;
+  $("review-position").textContent=reviewPly===null?"":reviewPly===0?"Reviewing the starting position":
+    "Reviewing move "+Math.ceil(reviewPly/2)+(reviewPly%2?" · White":" · Black");
+  $("save-pgn").disabled=!history.length;
+}
 function setupButtons(){
+  $("review-prev").onclick=()=>setReview(Math.max(0,(reviewPly??ctrl.history().length)-1));
+  $("review-next").onclick=()=>setReview(Math.min(ctrl.history().length,reviewPly+1));
+  $("review-live").onclick=()=>setReview(null);
+  $("review-game").onclick=()=>{
+    $("move-history").open=true;
+    setReview(ctrl.history().length);
+    $("review-prev").focus();
+  };
   $("demo-done").onclick=()=>{closeDemo();$("title").focus();};
   $("owl").innerHTML=OWL;
   $("move-history").addEventListener("toggle",()=>{

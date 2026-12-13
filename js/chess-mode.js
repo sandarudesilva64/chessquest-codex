@@ -199,6 +199,23 @@ function chessGame(l,redraw,updateClock=()=>{}){
     undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return remote||over||busy||pending?null:make(best());},
     history(){return game.history();},
+    reviewPosition(ply){
+      const replay=new Chess(l.fen);
+      const moves=game.history({verbose:true}).slice(0,ply);
+      for(const move of moves) replay.move(move);
+      const pieces={};
+      SQUARES.forEach((sq,i)=>{
+        const p=replay.get(sq);
+        if(p) pieces[i]={t:p.type.toUpperCase(),white:p.color==="w"};
+      });
+      const marks={w:[],b:[]};
+      moves.slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
+      const risk=replay.in_check()?SQUARES.flatMap((sq,i)=>{
+        const p=replay.get(sq);
+        return p?.type==="k"&&p.color===replay.turn()?[i]:[];
+      }):[];
+      return {pieces,marks,risk,selected:null,shown:null,legal:[],threatened:-1};
+    },
     pgn(){
       const result=over==="draw"?"1/2-1/2":over==="win"?"1-0":over==="lost"?"0-1":"*";
       game.header("Event","ChessQuest","White","White","Black",l.local?"Black":"ChessQuest computer","Result",result);
