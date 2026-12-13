@@ -173,9 +173,13 @@ h1[tabindex="-1"]:focus{outline:none}
   #game .coord{font-size:clamp(12px, 1.2vw, 15px)}
 }
 
-#move-history .review-controls{margin:4px 0 8px}
-#move-history .review-controls button{padding-inline:10px}
-#review-position{color:var(--muted);font-size:.9rem}
+#review-controls{display:none;flex-basis:100%}
+#review-controls button{padding:5px 10px;font-size:.875rem}
+#game[data-review] #review-controls{display:flex}
+#game[data-review] #count{font-weight:700;color:var(--fg)}
+@media(min-width:740px){
+  #game:has(#move-history[open]:not([hidden])) #review-controls{display:flex}
+}
 #review-tip{flex:1;min-width:0;display:grid;gap:4px;padding:8px 12px;border-radius:12px;background:var(--panel)}
 #review-tip p{padding:0}
 #review-tip button{min-height:44px;padding:5px 10px;font-size:.875rem}
@@ -236,6 +240,7 @@ h1[tabindex="-1"]:focus{outline:none}
   #strip-list span{color:var(--muted);font-size:.85rem}
   #move-strip button{border:0;background:transparent;color:var(--fg);border-radius:6px;font:700 .95rem var(--body);min-height:40px;padding:0 6px;cursor:pointer}
   #move-strip>button{font-size:1.5rem;min-width:36px}
+  #game[data-review] #move-strip>button{display:none}
   #move-strip button:disabled{opacity:.3}
   #strip-list button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
   #strip-list button:disabled{opacity:1}
@@ -257,11 +262,16 @@ h1[tabindex="-1"]:focus{outline:none}
 .player-bar[data-low] time{color:var(--danger)}
 #board button[data-check-king]{box-shadow:inset 0 0 20px 5px #e6313dc9,inset 0 0 0 3px var(--danger)}
 #match-actions{display:contents}
-.action-icon{display:none}
+.action-icon,#mobile-new-game{display:none}
 @media(max-width:739px){
   #game[data-match]{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
   #game[data-match] #match-actions{position:fixed;z-index:12;inset:auto 0 0;display:flex;justify-content:center;gap:8px;flex-wrap:nowrap;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--muted)}
   #game[data-match] #match-actions>button,#game[data-match] #more summary{min-width:55px;min-height:44px;display:grid;place-items:center;gap:0;padding:2px 7px;border:0;border-radius:6px;font-size:.72rem;line-height:1}
+  #game[data-match] #match-actions:has(#mobile-new-game:not([hidden])){gap:4px;padding-inline:6px}
+  #game[data-match] #match-actions #mobile-new-game{display:inline-flex;align-items:center;padding-inline:9px}
+  #game[data-review] #review-controls{gap:4px}
+  #game[data-review] #review-controls button{flex:1 0 auto;padding-inline:6px}
+  #game[data-match] #next.mobile-toolbar-action{display:none}
   #game[data-match] .action-icon{display:block;font-size:1.25rem;line-height:1}
   #game[data-match] #more[open]{flex-basis:auto}
   #game[data-match] #more summary::after{display:none}

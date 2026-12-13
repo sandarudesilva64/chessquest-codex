@@ -198,7 +198,13 @@
     </section>
   </div>
   <div class="row game-controls">
-    <span id="count"></span>
+    <span id="count" role="status"></span>
+    <div id="review-controls" class="row" role="group" aria-label="Review controls">
+      <button id="review-prev" type="button">Previous</button>
+      <button id="review-next" type="button">Next</button>
+      <button id="review-flip" type="button" hidden aria-pressed="false">Flip</button>
+      <button id="review-live" type="button">Return to game</button>
+    </div>
     <div id="room-tools" class="row" hidden>
       <span id="room-details"></span>
       <button type="button" id="room-invite">Copy invite link</button>
@@ -220,6 +226,7 @@
     <button id="hint"><span class="action-icon" aria-hidden="true">?</span>Hint</button>
     <button id="undo"><span class="action-icon" aria-hidden="true">↶</span>Take back</button>
     <button id="flip-board" hidden aria-pressed="false" aria-label="Flip board"><span class="action-icon" aria-hidden="true">⇅</span>Flip</button>
+    <button type="button" id="mobile-new-game" class="primary" hidden></button>
     <details id="more">
       <summary><span class="action-icon" aria-hidden="true">⋯</span>More</summary>
       <div class="row">
@@ -235,12 +242,6 @@
     <button id="review-game" hidden>Review game</button>
     <details id="move-history" hidden>
       <summary>Move history</summary>
-      <div class="row review-controls">
-        <button id="review-prev" type="button">Previous</button>
-        <button id="review-next" type="button">Next</button>
-        <button id="review-live" type="button">Return to game</button>
-      </div>
-      <p id="review-position" role="status"></p>
       <ol id="move-list"></ol>
       <button id="save-pgn">Download PGN</button>
     </details>

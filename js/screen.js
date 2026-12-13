@@ -195,7 +195,6 @@ function draw(moved){
   renderPlayers(fullMatch,reviewing?moveDetails.slice(0,reviewPly):moveDetails);
   if(played&&!reviewing) slideMatchPiece(played);
   if(played&&!v.over&&v.checkKing>=0) sound("check");
-  $("count").textContent=v.count;
   const online=current.kind==="online";
   $("room-tools").hidden=!online;
   if(online){
@@ -216,7 +215,13 @@ function draw(moved){
   }
   const ended=fullMatch&&Boolean(v.over);
   if(!ended){resultDismissed=false;reviewTip=null;}
-  const showTip=ended&&resultDismissed&&Boolean(reviewTip);
+  const postgameReview=ended&&resultDismissed&&(reviewing||Boolean(reviewTip));
+  $("game").toggleAttribute("data-review",postgameReview);
+  const at=reviewPly??history.length;
+  const position=at===0?"Starting position":Math.ceil(at/2)+(at%2?". ":"… ")+history[at-1];
+  const count=reviewing||postgameReview?position:v.count;
+  if($("count").textContent!==count) $("count").textContent=count;
+  const showTip=postgameReview&&Boolean(reviewTip);
   $("review-tip").hidden=!showTip;
   $("msg").hidden=showTip;
   $("room-result-overlay").hidden=!ended||resultDismissed;
@@ -234,22 +239,30 @@ function draw(moved){
     const rematch=$("room-rematch"),votes=online?(onlineRoom.rematch||[]):[];
     rematch.disabled=online&&votes.includes(onlineRoom.side);
     rematch.textContent=!online?"New game":rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
+    const mobileNewGame=$("mobile-new-game");
+    mobileNewGame.disabled=rematch.disabled;
+    if(mobileNewGame.textContent!==rematch.textContent) mobileNewGame.textContent=rematch.textContent;
   }
-  $("reset").hidden=online;
-  $("undo").hidden=online;
-  $("flip-board").hidden=!fullMatch;
-  $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
+  $("mobile-new-game").hidden=!ended;
+  $("reset").hidden=online||postgameReview;
+  $("undo").hidden=online||reviewing||postgameReview;
+  $("flip-board").hidden=!fullMatch||postgameReview;
+  $("review-flip").hidden=!postgameReview;
+  for(const id of ["flip-board","review-flip"]){
+    $(id).setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
+  }
   $("move-history").hidden=!fullMatch;
   $("move-strip").hidden=!fullMatch;
   $("strip-pgn").hidden=!fullMatch||!history.length;
   if(fullMatch) renderReview(history,v);
   $("review-game").hidden=true;
   $("undo").disabled=reviewing||!v.canUndo;
-  $("hint").hidden=!!current.local||online;
+  $("hint").hidden=!!current.local||online||reviewing||postgameReview;
   $("hint").disabled=reviewing||!!v.over||!!v.promotion;
   showPromotion(v);
   const next=nextStep(v);
   $("next").hidden=!next;
+  $("next").classList.toggle("mobile-toolbar-action",ended&&!online);
   if(next){$("next").textContent=next[0];$("next").onclick=next[1];}
   persist();
   panel();
@@ -319,6 +332,7 @@ function tap(i){
 }
 function showRoomResult(show){
   resultDismissed=!show;
+  if(show) reviewPly=null;
   draw();
   $(show?"room-dismiss-result":"room-show-result").focus();
 }
@@ -415,15 +429,16 @@ function renderReview(history,v){
   }
   $("strip-prev").disabled=Boolean(v.promotion)||at===0;
   $("strip-next").disabled=$("strip-live").disabled=reviewPly===null;
+  const finalLabel=v.over?"Final position":"Return to game";
+  $("strip-live").setAttribute("aria-label",finalLabel);
+  $("review-live").textContent=finalLabel;
   for(const button of list.querySelectorAll("button")){
-    button.setAttribute("aria-pressed",String(Number(button.dataset.ply)===reviewPly));
+    button.setAttribute("aria-pressed",String(Number(button.dataset.ply)===at));
     button.disabled=Boolean(v.promotion);
   }
   $("review-prev").disabled=Boolean(v.promotion)||!history.length||reviewPly===0;
   $("review-next").disabled=reviewPly===null||reviewPly===history.length;
   $("review-live").disabled=reviewPly===null;
-  $("review-position").textContent=reviewPly===null?"":reviewPly===0?"Reviewing the starting position":
-    "Reviewing move "+Math.ceil(reviewPly/2)+(reviewPly%2?" · White":" · Black");
   $("save-pgn").disabled=!history.length;
 }
 let boardDrag=null;
@@ -499,6 +514,7 @@ function setupButtons(){
   $("strip-next").onclick=()=>setReview(reviewPly+1);
   $("strip-live").onclick=()=>setReview(null);
   $("strip-pgn").onclick=()=>{$("more").open=false;$("save-pgn").click();};
+  $("mobile-new-game").onclick=()=>$("room-rematch").click();
   $("review-game").onclick=()=>{
     const moves=ctrl.moveDetails();
     if(!moves.length) return;
@@ -520,10 +536,9 @@ function setupButtons(){
     const list=$("move-list");
     list.scrollTop=list.scrollHeight;
   });
-  $("flip-board").onclick=()=>{
+  $("flip-board").onclick=$("review-flip").onclick=()=>{
     const board=$("board");
     board.dataset.flipped=String(board.dataset.flipped!=="true");
-    $("flip-board").setAttribute("aria-pressed",board.dataset.flipped);
     draw(); // move the letters and numbers to the new edges
   };
   $("save-pgn").onclick=()=>{
