@@ -1,9 +1,15 @@
 // The home screen: adventure map, puzzles, free play and board colours
+const CHAPTERS=[
+  {first:"escape",title:"Out of the Forest",story:"Ollie: We’ve lost the path. Help our knight reach the flag, and I’ll show you the way to the fortress."},
+  {first:"rook",title:"The Broken Fortress",story:"Ollie: There’s a way through the old walls. Gather the other pieces and learn what each can do. We’ll need them together."},
+  {first:"check",title:"The Dark King’s Keep",story:"Ollie: We’ve reached the keep. Learn to protect your king and trap theirs, then challenge the Dark King."}
+];
 const THEMES=[
   {id:"forest",name:"Forest",stars:0},
   {id:"desert",name:"Desert",stars:8},
   {id:"night",name:"Night",stars:18},
-  {id:"coast",name:"Coast",puzzles:5}
+  {id:"coast",name:"Coast",puzzles:5},
+  {id:"crown",name:"Crown",boss:true}
 ];
 const menuViews=["home","adventure","puzzles","play","online","kingdom","settings"];
 function setMenu(view){
@@ -24,13 +30,24 @@ function showHome(view="home",focus=true){
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
   $("continue").textContent=next<0?"Replay adventure":next===0?"Start adventure":"Continue adventure";
   $("continue").onclick=()=>next<0?go("adventure"):openGame({kind:"level",k:next});
-  $("path").replaceChildren(...LEVELS.map((l,k)=>{
+  const path=$("path");
+  path.replaceChildren();
+  let list;
+  LEVELS.forEach((l,k)=>{
+    const chapter=CHAPTERS.find(chapter=>chapter.first===l.id);
+    if(chapter){
+      const section=document.createElement("section");
+      const title=document.createElement("h2");
+      title.textContent=chapter.title;
+      list=document.createElement("ol");list.className="chapter-path";list.start=k+1;
+      section.append(title,list);path.append(section);
+    }
     const li=document.createElement("li"), b=document.createElement("button"), open=unlocked(LEVELS,done,k), got=done[l.id];
     b.innerHTML="<b>"+(k+1)+"</b><span>"+l.title+"<small>"+(got?"★".repeat(got)+"☆".repeat(3-got):open?"Play":"Finish level "+k+" to unlock")+"</small></span>";
     b.className=got?"done":"";b.disabled=!open;
     b.onclick=()=>openGame({kind:"level",k});
-    li.appendChild(b);return li;
-  }));
+    li.appendChild(b);list.append(li);
+  });
   $("daily-status").textContent=extra.daily.includes(dailyDate())?"Completed today":"New board each day";
   renderKingdom();
   panel();
@@ -51,7 +68,7 @@ function renderKingdom(){
     const needed=usesPuzzles?theme.puzzles:theme.stars;
     const earned=usesPuzzles?extra.puzzles:stars;
     const chosen=extra.theme===theme.id;
-    b.disabled=earned<needed;
+    b.disabled=theme.boss?!done.boss:earned<needed;
     b.setAttribute("aria-pressed",String(chosen));
     const swatch=document.createElement("span");
     swatch.className="theme-swatch";swatch.dataset.theme=theme.id;
@@ -59,7 +76,7 @@ function renderKingdom(){
     const title=document.createElement("strong");title.textContent=theme.name;
     const status=document.createElement("span");
     status.textContent=chosen?"Equipped":b.disabled
-      ? (needed-earned)+" more "+(usesPuzzles?(needed-earned===1?"puzzle":"puzzles"):(needed-earned===1?"star":"stars"))+" to unlock"
+      ? theme.boss?"Defeat the Dark King to unlock":(needed-earned)+" more "+(usesPuzzles?(needed-earned===1?"puzzle":"puzzles"):(needed-earned===1?"star":"stars"))+" to unlock"
       : "Equip theme";
     b.append(swatch,title,status);
     b.onclick=()=>{
