@@ -45,11 +45,11 @@ function showInvite(name){
 }
 function onlineMatchMessage(state){
   const color=side=>side==="w"?"White":"Black";
-  if(state.ending?.type==="draw") return "Draw.";
+  if(state.ending?.type==="draw") return state.ending.reason?"Draw by "+state.ending.reason+".":"Draw.";
   if(state.ending) return color(state.ending.winner)+(state.ending.type==="time"?" wins on time.":" wins by "+state.ending.type+".");
   if(!state.ready) return "Waiting for a friend to join.";
   return (state.side===state.turn?"Your turn":"Waiting for your opponent")+
-    " · "+color(state.turn)+" to move.";
+    " · "+color(state.turn)+" to move."+(state.check?" "+color(state.turn)+" is in check.":"");
 }
 function onlineClockView(){
   if(!onlineClockAnchor) return null;
@@ -102,6 +102,7 @@ async function pollRoom(code){
 }
 function closeOnlineRoom(){
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;
+  if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
   clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;
 }
 async function enterRoom(action,code){
@@ -136,10 +137,15 @@ async function onlineAction(action,move){
     let state;
     try{state=await roomRequest(action,code,{revision,round,move});}
     catch(error){
-      if(error.status!==409||action!=="rematch") throw error;
+      if(error.status!==409||!["rematch","offer_draw"].includes(action)) throw error;
       const latest=await pollRoom(code);
       if(!latest) return;
-      state=latest.round===round?await roomRequest(action,code,{round}):latest;
+      state=latest;
+      if(latest.round===round){
+        if(action==="rematch") state=await roomRequest(action,code,{round});
+        else if(latest.ready&&!latest.ending&&!latest.drawOffer)
+          state=await roomRequest(action,code,{round,revision:latest.revision});
+      }
     }
     syncRoom(state);
     if(current?.kind==="online"&&onlineRoom?.code===code) $("room-feedback").textContent="";
@@ -151,7 +157,13 @@ async function onlineAction(action,move){
   }finally{onlinePending=false;}
 }
 function setupOnline(){
-  $("room-rematch").onclick=()=>onlineAction("rematch");
+  $("room-offer-draw").onclick=()=>onlineAction("offer_draw");
+  $("room-accept-draw").onclick=()=>onlineAction("accept_draw");
+  $("room-decline-draw").onclick=()=>onlineAction("decline_draw");
+  $("room-rematch").onclick=()=>{
+    if(current?.kind==="online") onlineAction("rematch");
+    else if(current?.kind==="play"&&ctrl.view().over) $("next").click();
+  };
   addEventListener("online",()=>{if(onlineRoom){$("room-connection").textContent="Reconnecting…";scheduleRoomPoll();}});
   addEventListener("offline",()=>{if(onlineRoom) $("room-connection").textContent="You’re offline. The room will reconnect when you’re back online.";});
   $("create-room").onclick=()=>enterRoom("create");
@@ -169,5 +181,21 @@ function setupOnline(){
       $("room-feedback").textContent="Invite link copied.";
     }catch{$("room-feedback").textContent="Share room code "+code+".";}
   };
-  $("room-resign").onclick=()=>{if(confirm("Resign this match?")) onlineAction("resign");};
+  $("room-show-result").onclick=()=>showRoomResult(true);
+  $("room-dismiss-result").onclick=()=>showRoomResult(false);
+  $("room-result-overlay").addEventListener("keydown",event=>{
+    if(event.key==="Escape") showRoomResult(false);
+  });
+  $("room-review").onclick=()=>{
+    showRoomResult(false);
+    $("review-game").click();
+  };
+  const resignDialog=$("room-resign-dialog");
+  $("room-resign").onclick=()=>{
+    resignDialog.returnValue="cancel";
+    resignDialog.showModal();
+  };
+  resignDialog.addEventListener("close",()=>{
+    if(resignDialog.returnValue==="resign"&&onlineRoom&&!onlineRoom.ending) onlineAction("resign");
+  });
 }

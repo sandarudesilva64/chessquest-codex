@@ -84,16 +84,18 @@ function chessGame(l,redraw,updateClock=()=>{}){
   }
   const legal=()=>picked===null?[]:game.moves({square:SQUARES[picked],verbose:true}).map(m=>SQUARES.indexOf(m.to));
   const ending=()=>game.in_checkmate()?(game.turn()==="b"?"win":"lost"):(game.in_stalemate()||game.in_draw()||game.in_threefold_repetition())?"draw":null;
+  const drawReason=()=>game.in_stalemate()?"stalemate":game.insufficient_material()?"insufficient material":
+    game.in_threefold_repetition()?"threefold repetition":"the 50-move rule";
   const report=(took)=>{
     over=ending();
     if(l.local){
-      const msg=over==="draw"?"Draw.":over?(game.turn()==="w"?"Black":"White")+" wins by checkmate.":
+      const msg=over==="draw"?"Draw by "+drawReason()+".":over?(game.turn()==="w"?"Black":"White")+" wins by checkmate.":
         turnName()+" to move."+(game.in_check()?" Check!":"");
       return {moved:true,msg,sound:over==="draw"?"back":over?"win":took?"capture":"move"};
     }
     if(over) return {moved:true,sound:over==="win"?"win":"lose",stars:over==="win"?rate(mistakes):0,
-      msg:over==="win"?l.win:over==="lost"?"Checkmate. The dark side wins this one. Take back or restart.":"A draw: nobody can win from here."};
-    return {moved:true,sound:took?"capture":"move",msg:game.in_check()?"Check! The king is under attack.":"Your turn."};
+      msg:over==="win"?l.win:over==="lost"?"Checkmate. The dark side wins this one. Take back or restart.":"Draw by "+drawReason()+"."};
+    return {moved:true,sound:took?"capture":"move",msg:turnName()+" to move."+(game.in_check()?" "+turnName()+" is in check.":"")};
   };
   // returns what happened right away; the computer replies a moment later
   function make(move){
@@ -160,7 +162,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const marks={w:[],b:[]}; // the latest move by each side
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
       return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
-        count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.local&&!over?" · "+turnName()+" to move":""),
+        count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
         over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
     tap(i){

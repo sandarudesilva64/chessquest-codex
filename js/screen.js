@@ -1,6 +1,6 @@
 // The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
 const $=id=>document.getElementById(id);
-let reviewPly=null, renderedHistory=null;
+let reviewPly=null, renderedHistory=null, resultDismissed=false;
 let ctrl=null, current=null, cells=[], helped=false, last=null;
 const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
 let stats=blank();
@@ -65,7 +65,7 @@ function openGame(what){
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
-  reviewPly=null;renderedHistory=null;
+  reviewPly=null;renderedHistory=null;resultDismissed=false;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -151,12 +151,37 @@ function draw(moved){
   $("room-tools").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
-    $("room-resign").hidden=!onlineRoom.ready||Boolean(onlineRoom.ending);
+    const playing=onlineRoom.ready&&!onlineRoom.ending;
+    $("room-resign").hidden=!playing;
+    const offer=playing?onlineRoom.drawOffer:null;
+    const received=Boolean(offer&&offer!==onlineRoom.side);
+    $("room-offer-draw").hidden=!playing||Boolean(offer);
+    $("room-accept-draw").hidden=!received;
+    $("room-decline-draw").hidden=!received;
+    const declined=playing&&onlineRoom.drawDeclinedFor===onlineRoom.side;
+    $("room-draw-card").hidden=!offer&&!declined;
+    const drawMessage=received?"Your opponent offered a draw. You can also keep playing.":
+      offer?"Draw offer sent.":declined?"Your opponent declined your draw offer.":"";
+    if($("room-draw-status").textContent!==drawMessage) $("room-draw-status").textContent=drawMessage;
     $("room-invite").hidden=onlineRoom.ready;
-    const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
-    rematch.hidden=!onlineRoom.ending;
-    rematch.disabled=votes.includes(onlineRoom.side);
-    rematch.textContent=rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
+  }
+  const ended=fullMatch&&Boolean(v.over);
+  if(!ended) resultDismissed=false;
+  $("room-result-overlay").hidden=!ended||resultDismissed;
+  $("room-show-result").hidden=!ended||!resultDismissed;
+  if(ended){
+    if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
+    const winner=online?onlineRoom.ending.winner:v.over==="win"?"w":"b";
+    const title=v.over==="draw"?"Draw":current.local?(winner==="w"?"White wins":"Black wins"):
+      winner===(online?onlineRoom.side:"w")?"You won":"You lost";
+    const heading=$("room-result-title"), reason=$("room-result-reason");
+    const message=online?onlineMatchMessage(onlineRoom):$("msg").textContent.replace(/ \(test panel\)$/,"");
+    if(heading.textContent!==title) heading.textContent=title;
+    if(reason.textContent!==message) reason.textContent=message;
+    $("room-review").hidden=!history.length;
+    const rematch=$("room-rematch"),votes=online?(onlineRoom.rematch||[]):[];
+    rematch.disabled=online&&votes.includes(onlineRoom.side);
+    rematch.textContent=!online?"New game":rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
   }
   $("reset").hidden=online;
   $("undo").hidden=online;
@@ -164,7 +189,7 @@ function draw(moved){
   $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   $("move-history").hidden=!fullMatch;
   if(fullMatch) renderReview(history,v);
-  $("review-game").hidden=!fullMatch||!v.over||!history.length;
+  $("review-game").hidden=true;
   $("undo").disabled=reviewing||!v.canUndo;
   $("hint").hidden=!!current.local||online;
   $("hint").disabled=reviewing||!!v.over||!!v.promotion;
@@ -221,6 +246,11 @@ function tap(i){
   const r=ctrl.tap(i), s=stat();
   if(r&&r.moved&&s){s.moves++;if(!s.since)s.since=Date.now();}
   after(r);
+}
+function showRoomResult(show){
+  resultDismissed=!show;
+  draw();
+  $(show?"room-dismiss-result":"room-show-result").focus();
 }
 function setReview(ply){
   reviewPly=ply;

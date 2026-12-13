@@ -22,7 +22,9 @@ function newClock(control) {
 function state(code, room, side, now, game = position(room)) {
   const ending = room.ending || (game.in_checkmate()
     ? { type: "checkmate", winner: game.turn() === "w" ? "b" : "w" }
-    : game.in_draw() ? { type: "draw" } : null);
+    : game.in_draw() ? { type: "draw", reason: game.in_stalemate() ? "stalemate" :
+      game.insufficient_material() ? "insufficient material" :
+      game.in_threefold_repetition() ? "threefold repetition" : "the 50-move rule" } : null);
   const turn = game.turn();
   let clock = null;
   if (room.clock) {
@@ -32,8 +34,8 @@ function state(code, room, side, now, game = position(room)) {
     if (active) clock[active] = Math.max(0, clock[active] - Math.max(0, now - since));
   }
   return { clock, code, side, ready: Boolean(room.black), revision: room.revision,
-    moves: room.moves, turn: game.turn(), ending, round: room.round || 1,
-    rematch: room.rematch || [] };
+    moves: room.moves, turn, check: game.in_check(), ending, drawOffer: ending ? null : room.drawOffer ?? null, round: room.round || 1,
+    rematch: room.rematch || [], drawDeclinedFor: ending ? null : room.drawDeclinedFor ?? null };
 }
 
 export async function handleRoom(request, store, now = Date.now()) {
@@ -89,14 +91,25 @@ export async function handleRoom(request, store, now = Date.now()) {
     if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
     if (current.rematch.includes(side)) return result(200, current);
     if (current.rematch.length) {
-      return save({ ...room, white: room.black, black: room.white, moves: [], ending: null,
+      return save({ ...room, white: room.black, black: room.white, moves: [], ending: null, drawOffer: null, drawDeclinedFor: null,
         clock: room.clock ? newClock(room.clock.control) : null, round: current.round + 1, rematch: [] }, side === "w" ? "b" : "w");
     }
     return save({ ...room, rematch: [side] }, side);
   }
-  if (!["move", "resign"].includes(action)) return fail(400, "Unknown room action.");
+  if (!["move", "resign", "offer_draw", "accept_draw", "decline_draw"].includes(action)) return fail(400, "Unknown room action.");
   if (!current.ready || current.ending || input.revision !== current.revision)
     return fail(409, "The match changed or is unavailable.");
+  if (action === "offer_draw") {
+    if (current.drawOffer) return fail(409, "A draw offer is already pending.");
+    return save({ ...room, drawOffer: side, drawDeclinedFor: null }, side);
+  }
+  if (action === "accept_draw" || action === "decline_draw") {
+    if (!current.drawOffer || current.drawOffer === side)
+      return fail(409, "There is no draw offer to respond to.");
+    return action === "accept_draw"
+      ? save({ ...room, drawOffer: null, clock: updatedClock, ending: { type: "draw", reason: "agreement" } }, side)
+      : save({ ...room, drawOffer: null, drawDeclinedFor: current.drawOffer }, side);
+  }
   if (action === "resign")
     return save({ ...room, clock: updatedClock, ending: { type: "resignation", winner: side === "w" ? "b" : "w" } }, side);
   if (side !== current.turn) return fail(409, "Wait for your opponent’s move.");
@@ -110,5 +123,5 @@ export async function handleRoom(request, store, now = Date.now()) {
     updatedClock[side] += updatedClock.increment;
     updatedClock.since = now;
   }
-  return save({ ...room, clock: updatedClock, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
+  return save({ ...room, clock: updatedClock, drawOffer: current.drawOffer === side ? side : null, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
 }

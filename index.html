@@ -131,7 +131,22 @@
     <div id="demo-board" aria-hidden="true"></div>
     <div class="row"><button type="button" id="demo-done" class="primary">Start the level</button></div>
   </div>
+  <div id="board-stage">
   <div id="board" role="group" aria-label="Chessboard" aria-describedby="board-help"></div>
+    <div id="room-result-overlay" hidden>
+      <section id="room-result" class="match-notice" aria-labelledby="room-result-title">
+        <button type="button" id="room-dismiss-result" aria-label="Close result">×</button>
+        <div role="status">
+          <h2 id="room-result-title"></h2>
+          <p id="room-result-reason"></p>
+        </div>
+        <div class="row">
+          <button type="button" id="room-rematch" class="primary">Request rematch</button>
+          <button type="button" id="room-review" hidden>Review game</button>
+        </div>
+      </section>
+    </div>
+  </div>
   <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
   <p id="last-key" hidden><span>White's last move</span><span id="key-black">Black's last move</span></p>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
@@ -144,8 +159,16 @@
     <div id="room-tools" class="row" hidden>
       <span id="room-details"></span>
       <button type="button" id="room-invite">Copy invite link</button>
+      <button type="button" id="room-offer-draw" hidden>Offer draw</button>
+      <section id="room-draw-card" class="match-notice" hidden aria-labelledby="room-draw-title">
+        <h2 id="room-draw-title">Draw offer</h2>
+        <p id="room-draw-status" role="status"></p>
+        <div class="row">
+          <button type="button" id="room-accept-draw" class="primary" hidden>Accept draw</button>
+          <button type="button" id="room-decline-draw" hidden>Decline draw</button>
+        </div>
+      </section>
       <button type="button" id="room-resign">Resign</button>
-      <button type="button" id="room-rematch" hidden>Request rematch</button>
       <span id="room-connection" role="status"></span>
       <p id="room-feedback" role="status"></p>
     </div>
@@ -158,6 +181,7 @@
     <button id="flip-board" hidden aria-pressed="false">Flip board</button>
     <button id="tomap">Map</button>
     <button id="next" class="primary" hidden>Next level</button>
+    <button type="button" id="room-show-result" hidden>Show result</button>
     <button id="review-game" hidden>Review game</button>
     <details id="move-history" hidden>
       <summary>Move history</summary>
@@ -172,6 +196,16 @@
     </details>
   </div>
   </section>
+  <dialog id="room-resign-dialog" aria-labelledby="room-resign-title">
+    <form method="dialog">
+      <h2 id="room-resign-title">Resign match?</h2>
+      <p>Your opponent will win the game.</p>
+      <div class="row">
+        <button value="cancel" autofocus>Keep playing</button>
+        <button value="resign">Resign</button>
+      </div>
+    </form>
+  </dialog>
   <section id="admin" hidden aria-label="Test panel">
     <h2>Test panel</h2>
     <div class="row" id="jump"></div>
