@@ -151,7 +151,15 @@ function draw(moved){
   $("room-tools").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
-    $("room-resign").hidden=!onlineRoom.ready||Boolean(onlineRoom.ending);
+    const playing=onlineRoom.ready&&!onlineRoom.ending;
+    $("room-resign").hidden=!playing;
+    const offer=playing?onlineRoom.drawOffer:null;
+    const received=Boolean(offer&&offer!==onlineRoom.side);
+    $("room-offer-draw").hidden=!playing||Boolean(offer);
+    $("room-accept-draw").hidden=!received;
+    $("room-decline-draw").hidden=!received;
+    $("room-draw-status").hidden=!offer;
+    $("room-draw-status").textContent=received?"Your opponent offered a draw. You can also keep playing.":offer?"Draw offer sent.":"";
     $("room-invite").hidden=onlineRoom.ready;
     const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
     rematch.hidden=!onlineRoom.ending;
