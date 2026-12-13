@@ -158,8 +158,11 @@ function draw(moved){
     $("room-offer-draw").hidden=!playing||Boolean(offer);
     $("room-accept-draw").hidden=!received;
     $("room-decline-draw").hidden=!received;
-    $("room-draw-card").hidden=!offer;
-    $("room-draw-status").textContent=received?"Your opponent offered a draw. You can also keep playing.":offer?"Draw offer sent.":"";
+    const declined=playing&&onlineRoom.drawDeclinedFor===onlineRoom.side;
+    $("room-draw-card").hidden=!offer&&!declined;
+    const drawMessage=received?"Your opponent offered a draw. You can also keep playing.":
+      offer?"Draw offer sent.":declined?"Your opponent declined your draw offer.":"";
+    if($("room-draw-status").textContent!==drawMessage) $("room-draw-status").textContent=drawMessage;
     $("room-invite").hidden=onlineRoom.ready;
     const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
     const result=$("room-result"), ending=onlineRoom.ending;
