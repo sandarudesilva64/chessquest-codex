@@ -139,12 +139,12 @@
     <div id="demo-board" aria-hidden="true"></div>
     <div class="row"><button type="button" id="demo-done" class="primary">Start the level</button></div>
   </div>
-  <div id="move-strip" hidden role="group" aria-label="Moves">
-    <button type="button" id="strip-prev" aria-label="Previous move">‹</button>
-    <ol id="strip-list"></ol>
-    <button type="button" id="strip-next" aria-label="Next move">›</button>
-    <button type="button" id="strip-live" aria-label="Return to game">»</button>
-  </div>
+  <div id="board-area">
+    <div class="player-bar" id="player-b" hidden>
+      <span class="player-name" id="player-name-b">Black</span>
+      <span class="player-captures" id="captures-b"></span>
+      <time id="clock-b" hidden></time>
+    </div>
   <div id="board-stage">
   <div id="board" role="group" aria-label="Chessboard" aria-describedby="board-help"></div>
     <div id="promotion" hidden role="group" aria-label="Promote pawn to">
@@ -170,14 +170,21 @@
       </section>
     </div>
   </div>
+    <div class="player-bar" id="player-w" hidden>
+      <span class="player-name" id="player-name-w">White</span>
+      <span class="player-captures" id="captures-w"></span>
+      <time id="clock-w" hidden></time>
+    </div>
+  </div>
+  <div id="move-strip" hidden role="group" aria-label="Moves">
+    <button type="button" id="strip-prev" aria-label="Previous move">‹</button>
+    <ol id="strip-list"></ol>
+    <button type="button" id="strip-next" aria-label="Next move">›</button>
+    <button type="button" id="strip-live" aria-label="Return to game">»</button>
+  </div>
   <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
-  <p id="last-key" hidden><span>White's last move</span><span id="key-black">Black's last move</span></p>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
   <div class="row game-controls">
-    <div id="game-clocks" class="game-clocks" hidden aria-label="Chess clocks">
-      <div><span>White</span><time id="clock-w"></time></div>
-      <div><span>Black</span><time id="clock-b"></time></div>
-    </div>
     <span id="count"></span>
     <div id="room-tools" class="row" hidden>
       <span id="room-details"></span>
@@ -196,11 +203,12 @@
       <p id="room-feedback" role="status"></p>
     </div>
     <button type="button" id="show-move">How it moves</button>
-    <button id="hint">Hint</button>
-    <button id="undo">Take back</button>
-    <button id="flip-board" hidden aria-pressed="false" aria-label="Flip board">Flip</button>
+    <div class="row" id="match-actions">
+    <button id="hint"><span class="action-icon" aria-hidden="true">?</span>Hint</button>
+    <button id="undo"><span class="action-icon" aria-hidden="true">↶</span>Take back</button>
+    <button id="flip-board" hidden aria-pressed="false" aria-label="Flip board"><span class="action-icon" aria-hidden="true">⇅</span>Flip</button>
     <details id="more">
-      <summary>More</summary>
+      <summary><span class="action-icon" aria-hidden="true">⋯</span>More</summary>
       <div class="row">
         <button id="reset">Restart</button>
         <button class="mute">Sound: on</button>
@@ -208,6 +216,7 @@
         <button id="tomap">Map</button>
       </div>
     </details>
+    </div>
     <button id="next" class="primary" hidden>Next level</button>
     <button type="button" id="room-show-result" hidden>Show result</button>
     <button id="review-game" hidden>Review game</button>

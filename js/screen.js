@@ -1,5 +1,6 @@
 // The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
 const $=id=>document.getElementById(id);
+let previousMatchMoves=[];
 let reviewPly=null, renderedHistory=null, resultDismissed=false;
 let ctrl=null, current=null, cells=[], helped=false, last=null;
 const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
@@ -68,6 +69,7 @@ function openGame(what){
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
+  previousMatchMoves=[];
   reviewPly=null;renderedHistory=null;resultDismissed=false;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
@@ -109,31 +111,73 @@ function adjacentSquare(index,size,key){
   }
 }
 function renderClocks(clock){
-  $("game-clocks").hidden=!clock;
-  if(!clock) return;
   for(const side of ["w","b"]){
     const time=$("clock-"+side);
+    time.hidden=!clock;
+    time.parentElement.toggleAttribute("data-active",clock?.active===side);
+    if(!clock){time.parentElement.removeAttribute("data-low");continue;}
     const seconds=Math.ceil(clock[side]/1000);
     const label=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
     if(time.textContent!==label) time.textContent=label;
     time.dateTime="PT"+seconds+"S";
-    time.parentElement.toggleAttribute("data-active",clock.active===side);
     time.parentElement.toggleAttribute("data-low",seconds<=10);
   }
+}
+function renderPlayers(fullMatch,moves){
+  const flipped=$("board").dataset.flipped==="true";
+  $("board-area").toggleAttribute("data-flipped",flipped);
+  for(const side of ["w","b"]){
+    $("player-"+side).hidden=!fullMatch;
+    if(!fullMatch) continue;
+    const color=side==="w"?"White":"Black";
+    const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":" · Opponent"):
+      current.local?color:side==="w"?"White · You":"Black · Computer";
+    $("player-name-"+side).textContent=name;
+    const captures=moves.filter(move=>move.color===side&&move.captured).map(move=>move.captured);
+    const strip=$("captures-"+side), key=captures.join("");
+    if(strip.dataset.captures!==key){
+      strip.dataset.captures=key;
+      strip.replaceChildren(...captures.map(type=>{
+        const item=document.createElement("span");
+        item.innerHTML=piece(type.toUpperCase(),side==="b");
+        return item;
+      }));
+    }
+    strip.hidden=!captures.length;
+    const names={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen"};
+    strip.setAttribute("aria-label","Captured "+captures.map(type=>names[type]).join(", "));
+    strip.setAttribute("role","img");
+  }
+}
+function slideMatchPiece(move){
+  const from=cells[SQUARES.indexOf(move.from)],to=cells[SQUARES.indexOf(move.to)];
+  const art=to?.querySelector("svg");
+  if(!art?.animate||!from||boardDrag?.ghost||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const start=from.getBoundingClientRect(),end=to.getBoundingClientRect();
+  const direction=$("board").dataset.flipped==="true"?-1:1;
+  art.animate([
+    {transform:"translate("+((start.left-end.left)*direction)+"px,"+((start.top-end.top)*direction)+"px)"},
+    {transform:"translate(0,0)"}
+  ],{duration:150,easing:"ease-out"});
 }
 function draw(moved){
   const v=ctrl.view(), size=ctrl.size;
   const fullMatch=current.kind==="play"||current.kind==="online";
-  const history=fullMatch?ctrl.history():[];
+  const moveDetails=fullMatch?ctrl.moveDetails():[];
+  const history=moveDetails.map(move=>move.san);
+  const played=moveDetails.length===previousMatchMoves.length+1&&
+    previousMatchMoves.every((move,i)=>move.san===history[i])?moveDetails.at(-1):null;
+  previousMatchMoves=moveDetails;
   if(reviewPly!==null&&(v.promotion||reviewPly>history.length)) reviewPly=null;
   const reviewing=reviewPly!==null;
   const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
   cells.forEach((b,i)=>{
     b.toggleAttribute("data-drag-piece",!reviewing&&Boolean(ctrl.canDrag?.(i)));
+    b.toggleAttribute("data-check-king",boardView.checkKing===i);
     const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
     b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");
     const html=p?piece(p.t,p.white):tree?TREE:boardView.flag===i?FLAG:"";
-    if(b.dataset.html!==html){const arrived=moved&&p&&b.dataset.ready;
+    if(b.dataset.html!==html){const arrived=!fullMatch&&moved&&p&&b.dataset.ready;
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
     b.dataset.ready=1;
@@ -148,8 +192,9 @@ function draw(moved){
     b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white?"your ":"enemy ")+names[p.t]:tree?"tree":boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
-  $("last-key").hidden=!v.marks.w.length&&!v.marks.b.length;
-  $("key-black").hidden=!v.marks.b.length;
+  renderPlayers(fullMatch,reviewing?moveDetails.slice(0,reviewPly):moveDetails);
+  if(played&&!reviewing) slideMatchPiece(played);
+  if(played&&!v.over&&v.checkKing>=0) sound("check");
   $("count").textContent=v.count;
   const online=current.kind==="online";
   $("room-tools").hidden=!online;
@@ -259,8 +304,9 @@ function after(r){
   }
   last=v.over;
   if(r.msg) $("msg").textContent=r.msg;
+  const checkSound=r.moved&&!v.over&&v.checkKing>=0&&(current.kind==="play"||current.kind==="online");
   draw(true);
-  if(r.sound) sound(r.sound);
+  if(r.sound&&!checkSound) sound(r.sound);
 }
 function tap(i){
   if(reviewPly!==null) return;
@@ -412,7 +458,7 @@ function setupButtons(){
   $("review-game").onclick=()=>{
     $("move-history").open=true;
     setReview(ctrl.history().length);
-    $("review-prev").focus();
+    $(matchMedia("(max-width:739px)").matches?"strip-prev":"review-prev").focus();
   };
   $("demo-done").onclick=()=>{closeDemo();$("title").focus();};
   $("owl").innerHTML=OWL;

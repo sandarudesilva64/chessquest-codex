@@ -165,7 +165,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const threatened=threat?SQUARES.indexOf(threat.to):-1;
       const marks={w:[],b:[]}; // the latest move by each side
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
-      return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,promoteAt:pending?SQUARES.indexOf(pending.to):null,promoteWhite:game.turn()==="w",risk:[king,threatened].filter(i=>i>=0),threatened,
+      return {marks,pieces,checkKing:king,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,promoteAt:pending?SQUARES.indexOf(pending.to):null,promoteWhite:game.turn()==="w",risk:[king,threatened].filter(i=>i>=0),threatened,
         count:l.type==="special"?"Special move":l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
         over,canUndo:l.type!=="special"&&l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
@@ -208,6 +208,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
     undo(){if(pending) return this.cancelPromotion();undoMove();if(!l.local&&game.turn()==="b")undoMove();over=null;picked=shown=null;threat=l.guided?computerThreat(game):null;mistakes++;return {sound:"back",msg:l.guided?"Ollie: You can try a different move now. Check what Black could capture before you choose.":"Move taken back."};},
     auto(){return remote||over||busy||pending?null:make(best());},
     history(){return game.history();},
+    moveDetails(){return game.history({verbose:true});},
     reviewPosition(ply){
       const replay=new Chess(l.fen);
       const moves=game.history({verbose:true}).slice(0,ply);
@@ -223,7 +224,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
         const p=replay.get(sq);
         return p?.type==="k"&&p.color===replay.turn()?[i]:[];
       }):[];
-      return {pieces,marks,risk,selected:null,shown:null,legal:[],threatened:-1};
+      return {pieces,marks,risk,checkKing:risk[0]??-1,selected:null,shown:null,legal:[],threatened:-1};
     },
     pgn(){
       const result=over==="draw"?"1/2-1/2":over==="win"?"1-0":over==="lost"?"0-1":"*";
