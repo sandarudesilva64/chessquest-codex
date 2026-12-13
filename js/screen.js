@@ -34,7 +34,7 @@ function openGame(what){
   leaveGame();
   const resume=what.resume;delete what.resume;
   current=what;helped=!!resume?.helped;last=null;
-  let l=what.kind==="level"?LEVELS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
+  let l=what.kind==="level"?LEVELS[what.k]:what.kind==="special"?SPECIALS[what.k]:what.kind==="puzzle"?(what.level=what.level||puzzleFor(what)):
     {type:"game",depth:what.depth,clock:what.clock,guided:what.guided,local:what.local,title:what.local?"Two players":what.guided?"Your first match with Ollie":"Play the computer",
      text:what.local?"Share this board and take turns playing White and Black.":what.guided?"Play White against the easy computer. Ollie will call out threats and explain how to retry a move.":"A full game of chess. You are white.",
      start:what.local?"White to move.":what.guided?"Ollie: Try moving a centre pawn from e2 or d2. That gives your pieces room to develop.":"Good luck! You move first.",
@@ -47,7 +47,7 @@ function openGame(what){
   }
   ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
   ctrl.saved=!!resume;
-  const parent=what.kind==="level"?"adventure":what.kind==="puzzle"?"puzzles":what.kind==="online"?"online":"play";
+  const parent=what.kind==="level"||what.kind==="special"?"adventure":what.kind==="puzzle"?"puzzles":what.kind==="online"?"online":"play";
   setMenu(null);$("game").hidden=false;
   ctrl.address=parent+"-game";
   setAddress(ctrl.address);
@@ -213,6 +213,7 @@ function nextStep(v){
   if(current.kind==="puzzle"&&(current.day||current.mode==="mate")) return v.over==="win"?["All puzzles",()=>go("puzzles")]:null;
   if(current.kind==="puzzle") return [v.over==="win"?"Next puzzle":"Skip puzzle",()=>openGame({kind:"puzzle",mode:current.mode})];
   if(!v.over) return null;
+  if(current.kind==="special") return current.k<SPECIALS.length-1?["Next special move",()=>openGame({kind:"special",k:current.k+1})]:["Back to the map",()=>go("adventure")];
   if(current.kind==="online") return ["Room lobby",()=>go("online")];
   if(current.kind==="play") return ["New game",()=>openGame({kind:"play",depth:current.depth,clock:current.clock,guided:current.guided,local:current.local})];
   if(v.over!=="win") return null;

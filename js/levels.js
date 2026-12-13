@@ -79,4 +79,23 @@ const LEVELS=[
   win:"You defeated the dark king. You are a chess player now.",
   fen:"1n2k3/2pppp2/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1"}
 ];
-if(typeof module!=="undefined") module.exports=LEVELS;
+// Optional one-move lessons. They give no stars and never lock anything.
+// need = the chess.js move flag that solves it: k = castle, e = en passant, p = promotion
+const SPECIALS=[
+ {id:"castling",type:"special",need:"k",title:"Castling",
+  text:"The king moves two squares toward a rook, and the rook jumps to the other side of him. Neither may have moved yet, the squares between must be empty, and the king cannot castle out of, through or into check.",
+  start:"Ollie: Tuck your king away. Move him two squares toward the rook.",
+  win:"Ollie: That's castling. Your king is safer, and your rook is ready to join in.",
+  fen:"4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1"},
+ {id:"enpassant",type:"special",need:"e",title:"En passant",
+  text:"When an enemy pawn moves two squares and lands beside your pawn, you may capture it as if it had moved only one. You can only do this on your very next move.",
+  start:"Ollie: Black's pawn just jumped from d7 to d5. Capture it by moving your pawn to d6.",
+  win:"Ollie: En passant, French for 'in passing'. You caught that pawn on its way by.",
+  fen:"4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"},
+ {id:"promotion",type:"special",need:"p",title:"Pawn promotion",
+  text:"A pawn that reaches the far side of the board must become a queen, rook, bishop or knight.",
+  start:"Ollie: One step to go. Move your pawn forward and choose its new shape.",
+  win:"Ollie: Promoted! Players usually pick a queen, the strongest piece.",
+  fen:"8/P6k/8/8/8/8/8/4K3 w - - 0 1"}
+];
+if(typeof module!=="undefined"){module.exports=LEVELS;LEVELS.specials=SPECIALS;}

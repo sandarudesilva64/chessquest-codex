@@ -108,6 +108,10 @@ function chessGame(l,redraw,updateClock=()=>{}){
     const expired=timeExpired();
     if(expired) return expired;
     const m=commitMove(move); picked=null; shown=null; threat=null;
+    if(l.type==="special"){
+      if(!m.flags.includes(l.need)){game.undo();mistakes++;return {moved:true,sound:"no",msg:"Not that one. "+l.start};}
+      over="win";return {moved:true,sound:"win",msg:l.win};
+    }
     if(l.type==="check"){
       if(!answers(m,l.lessons[part].need)){game.undo();mistakes++;return {moved:true,sound:"no",msg:"That gets out of check, but not the way asked. "+l.lessons[part].ask};}
       if(part<l.lessons.length-1){busy=true;setTimeout(()=>{if(closed)return;const lesson=l.lessons[++part];game=new Chess(lesson.fen);busy=false;redraw({msg:lesson.ask,sound:"hint"});},900);
@@ -144,7 +148,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
   }
   if(remote) syncOnline(remote);
   const mating=()=>game.moves({verbose:true}).find(m=>{game.move(m);const x=game.in_checkmate();game.undo();return x;});
-  const best=()=>l.type==="mate"?mating():l.type==="check"?game.moves({verbose:true}).find(m=>answers(m,l.lessons[part].need)):bestMove(game,2);
+  const best=()=>l.type==="special"?game.moves({verbose:true}).find(m=>m.flags.includes(l.need)):l.type==="mate"?mating():l.type==="check"?game.moves({verbose:true}).find(m=>answers(m,l.lessons[part].need)):bestMove(game,2);
   return {
     title:l.title, text:l.text, start:remote?onlineMatchMessage(remote):l.saved?"Welcome back. "+(game.turn()==="w"?"White":"Black")+" to move.":l.start, size:8,
     isMatch:l.type==="game"&&!remote,
@@ -162,8 +166,8 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const marks={w:[],b:[]}; // the latest move by each side
       game.history({verbose:true}).slice(-2).forEach(m=>marks[m.color]=[SQUARES.indexOf(m.from),SQUARES.indexOf(m.to)]);
       return {marks,pieces,trees:[],flag:-1,selected:picked,shown,legal:over||busy||pending||!canMoveOnline()?[]:legal(),promotion:!!pending,risk:[king,threatened].filter(i=>i>=0),threatened,
-        count:l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
-        over,canUndo:l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
+        count:l.type==="special"?"Special move":l.type==="mate"?"Puzzle "+(part+1)+" of "+l.fens.length:l.type==="check"?"Check "+(part+1)+" of "+l.lessons.length:"Move "+(Math.floor(game.history().length/2)+1)+(l.type==="game"&&!over?" · "+turnName()+" to move"+(game.in_check()?" · Check":""):""),
+        over,canUndo:l.type!=="special"&&l.type!=="mate"&&l.type!=="check"&&!busy&&(!!pending||game.history().length>0)};
     },
     canDrag(i){
       return !over&&!busy&&!pending&&canMoveOnline()&&game.get(SQUARES[i])?.color===game.turn();

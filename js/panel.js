@@ -45,6 +45,9 @@ $("guided-match").onclick=()=>openGame({kind:"play",depth:1,guided:true});
 document.querySelectorAll("[data-puzzle]").forEach(button=>{
   button.onclick=()=>openGame({kind:"puzzle",mode:button.dataset.puzzle});
 });
+document.querySelectorAll("[data-special]").forEach(button=>{
+  button.onclick=()=>openGame({kind:"special",k:Number(button.dataset.special)});
+});
 [1,2,3].forEach(d=>$("play"+d).onclick=()=>openGame({kind:"play",depth:d,clock:selectedClock("computer-time-control")}));
 setupButtons();
 setupOnline();
