@@ -131,7 +131,22 @@
     <div id="demo-board" aria-hidden="true"></div>
     <div class="row"><button type="button" id="demo-done" class="primary">Start the level</button></div>
   </div>
+  <div id="board-stage">
   <div id="board" role="group" aria-label="Chessboard" aria-describedby="board-help"></div>
+    <div id="room-result-overlay" hidden>
+      <section id="room-result" class="match-notice" aria-labelledby="room-result-title">
+        <button type="button" id="room-dismiss-result" aria-label="Close result">×</button>
+        <div role="status">
+          <h2 id="room-result-title"></h2>
+          <p id="room-result-reason"></p>
+        </div>
+        <div class="row">
+          <button type="button" id="room-rematch" class="primary">Request rematch</button>
+          <button type="button" id="room-review" hidden>Review game</button>
+        </div>
+      </section>
+    </div>
+  </div>
   <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
   <p id="last-key" hidden><span>White's last move</span><span id="key-black">Black's last move</span></p>
   <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
@@ -154,16 +169,7 @@
         </div>
       </section>
       <button type="button" id="room-resign">Resign</button>
-      <section id="room-result" class="match-notice" hidden aria-labelledby="room-result-title">
-        <div role="status">
-          <h2 id="room-result-title"></h2>
-          <p id="room-result-reason"></p>
-        </div>
-        <div class="row">
-          <button type="button" id="room-rematch" class="primary">Request rematch</button>
-          <button type="button" id="room-review" hidden>Review game</button>
-        </div>
-      </section>
+      <button type="button" id="room-show-result" hidden>Show result</button>
       <span id="room-connection" role="status"></span>
       <p id="room-feedback" role="status"></p>
     </div>
