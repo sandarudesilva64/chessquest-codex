@@ -228,3 +228,19 @@ h1[tabindex="-1"]:focus{outline:none}
   #game[data-match] #title{font-size:1.15rem;margin:0}
   #game[data-match] #mission-intro{display:none}
 }
+
+/* Phones: moves run sideways above the board, like a chess app */
+#move-strip,#strip-pgn{display:none}
+@media (max-width:739px){
+  #move-strip:not([hidden]){display:flex;align-items:center;gap:4px;min-width:0;background:var(--panel);border-radius:10px;padding:2px}
+  #strip-list{flex:1;min-width:0;display:flex;gap:6px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none;min-height:40px;align-items:center}
+  #strip-list li{display:flex;align-items:center;gap:2px;white-space:nowrap}
+  #strip-list span{color:var(--muted);font-size:.85rem}
+  #move-strip button{border:0;background:transparent;color:var(--fg);border-radius:6px;font:700 .95rem var(--body);min-height:40px;padding:0 6px;cursor:pointer}
+  #move-strip>button{font-size:1.5rem;min-width:36px}
+  #move-strip button:disabled{opacity:.3}
+  #strip-list button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+  #strip-list button:disabled{opacity:1}
+  #game #move-history{display:none}
+  #more #strip-pgn:not([hidden]){display:inline-block}
+}

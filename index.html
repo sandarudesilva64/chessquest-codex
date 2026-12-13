@@ -139,6 +139,12 @@
     <div id="demo-board" aria-hidden="true"></div>
     <div class="row"><button type="button" id="demo-done" class="primary">Start the level</button></div>
   </div>
+  <div id="move-strip" hidden role="group" aria-label="Moves">
+    <button type="button" id="strip-prev" aria-label="Previous move">‹</button>
+    <ol id="strip-list"></ol>
+    <button type="button" id="strip-next" aria-label="Next move">›</button>
+    <button type="button" id="strip-live" aria-label="Return to game">»</button>
+  </div>
   <div id="board-stage">
   <div id="board" role="group" aria-label="Chessboard" aria-describedby="board-help"></div>
     <div id="promotion" hidden role="group" aria-label="Promote pawn to">
@@ -198,6 +204,7 @@
       <div class="row">
         <button id="reset">Restart</button>
         <button class="mute">Sound: on</button>
+        <button id="strip-pgn" type="button" hidden>Download moves</button>
         <button id="tomap">Map</button>
       </div>
     </details>

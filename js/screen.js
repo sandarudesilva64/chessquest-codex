@@ -192,6 +192,8 @@ function draw(moved){
   $("flip-board").hidden=!fullMatch;
   $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   $("move-history").hidden=!fullMatch;
+  $("move-strip").hidden=!fullMatch;
+  $("strip-pgn").hidden=!fullMatch||!history.length;
   if(fullMatch) renderReview(history,v);
   $("review-game").hidden=true;
   $("undo").disabled=reviewing||!v.canUndo;
@@ -272,8 +274,19 @@ function showRoomResult(show){
   $(show?"room-dismiss-result":"room-show-result").focus();
 }
 function setReview(ply){
-  reviewPly=ply;
+  // looking at the newest move is the same as being back in the game
+  reviewPly=ply!==null&&ply>=ctrl.history().length?null:ply;
   draw();
+}
+// The sideways list of moves shown above the board on phones
+function renderStrip(history){
+  $("strip-list").replaceChildren(...history.map((move,i)=>{
+    const li=document.createElement("li"),button=document.createElement("button");
+    if(i%2===0){const n=document.createElement("span");n.textContent=i/2+1+".";li.append(n);}
+    button.type="button";button.textContent=move;button.dataset.ply=i+1;
+    button.onclick=()=>setReview(i+1);
+    li.append(button);return li;
+  }));
 }
 function renderReview(history,v){
   const list=$("move-list");
@@ -295,8 +308,23 @@ function renderReview(history,v){
     }
     list.replaceChildren(...rows);
     list.scrollTop=following&&reviewPly===null?list.scrollHeight:previousScroll;
+    renderStrip(history);
     renderedHistory=signature;
   }
+  const strip=$("strip-list"),at=reviewPly??history.length;
+  for(const button of strip.querySelectorAll("button")){
+    const current=Number(button.dataset.ply)===at;
+    button.setAttribute("aria-pressed",String(current));
+    button.disabled=Boolean(v.promotion);
+    // keep the move being shown in sight, without scrolling the page
+    if(current&&strip.dataset.at!==signature+"/"+at&&strip.clientWidth){
+      const box=strip.getBoundingClientRect(),move=button.getBoundingClientRect();
+      strip.scrollLeft+=move.left+move.width/2-box.left-box.width/2;
+      strip.dataset.at=signature+"/"+at;
+    }
+  }
+  $("strip-prev").disabled=Boolean(v.promotion)||at===0;
+  $("strip-next").disabled=$("strip-live").disabled=reviewPly===null;
   for(const button of list.querySelectorAll("button")){
     button.setAttribute("aria-pressed",String(Number(button.dataset.ply)===reviewPly));
     button.disabled=Boolean(v.promotion);
@@ -377,6 +405,10 @@ function setupButtons(){
   $("review-prev").onclick=()=>setReview(Math.max(0,(reviewPly??ctrl.history().length)-1));
   $("review-next").onclick=()=>setReview(Math.min(ctrl.history().length,reviewPly+1));
   $("review-live").onclick=()=>setReview(null);
+  $("strip-prev").onclick=()=>setReview(Math.max(0,(reviewPly??ctrl.history().length)-1));
+  $("strip-next").onclick=()=>setReview(reviewPly+1);
+  $("strip-live").onclick=()=>setReview(null);
+  $("strip-pgn").onclick=()=>{$("more").open=false;$("save-pgn").click();};
   $("review-game").onclick=()=>{
     $("move-history").open=true;
     setReview(ctrl.history().length);
