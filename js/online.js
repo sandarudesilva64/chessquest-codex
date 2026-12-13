@@ -137,10 +137,15 @@ async function onlineAction(action,move){
     let state;
     try{state=await roomRequest(action,code,{revision,round,move});}
     catch(error){
-      if(error.status!==409||action!=="rematch") throw error;
+      if(error.status!==409||!["rematch","offer_draw"].includes(action)) throw error;
       const latest=await pollRoom(code);
       if(!latest) return;
-      state=latest.round===round?await roomRequest(action,code,{round}):latest;
+      state=latest;
+      if(latest.round===round){
+        if(action==="rematch") state=await roomRequest(action,code,{round});
+        else if(latest.ready&&!latest.ending&&!latest.drawOffer)
+          state=await roomRequest(action,code,{round,revision:latest.revision});
+      }
     }
     syncRoom(state);
     if(current?.kind==="online"&&onlineRoom?.code===code) $("room-feedback").textContent="";
