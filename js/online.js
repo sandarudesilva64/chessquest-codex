@@ -102,6 +102,7 @@ async function pollRoom(code){
 }
 function closeOnlineRoom(){
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;
+  if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
   clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;
 }
 async function enterRoom(action,code){
@@ -172,5 +173,13 @@ function setupOnline(){
       $("room-feedback").textContent="Invite link copied.";
     }catch{$("room-feedback").textContent="Share room code "+code+".";}
   };
-  $("room-resign").onclick=()=>{if(confirm("Resign this match?")) onlineAction("resign");};
+  $("room-review").onclick=()=>$("review-game").click();
+  const resignDialog=$("room-resign-dialog");
+  $("room-resign").onclick=()=>{
+    resignDialog.returnValue="cancel";
+    resignDialog.showModal();
+  };
+  resignDialog.addEventListener("close",()=>{
+    if(resignDialog.returnValue==="resign"&&onlineRoom&&!onlineRoom.ending) onlineAction("resign");
+  });
 }
