@@ -56,7 +56,7 @@ main{max-width:880px;padding-block:clamp(14px,4vw,32px)}
 .site-header button{background:none;border:0;color:var(--fg);border-radius:8px;cursor:pointer;padding:8px;font:700 1rem var(--body);min-height:44px}
 .site-header .brand{font:800 1.4rem var(--display);padding-left:0}
 .brand span{color:var(--accent)}
-.site-header button[aria-current="page"]{background:var(--panel);box-shadow:inset 0 -2px var(--accent)}
+.site-header button:not(.brand)[aria-current="page"]{background:var(--panel);box-shadow:inset 0 -2px var(--accent)}
 .menu-view{display:flex;flex-direction:column;gap:14px;padding-block:12px}
 .menu-view p{color:var(--muted)}
 .menu-view h1{font-size:clamp(2rem,6vw,3.3rem)}
@@ -71,7 +71,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .kingdom-stats div{background:var(--panel);border-radius:12px;padding:12px 16px}
 .kingdom-stats dt{color:var(--muted)}
 .kingdom-stats dd{margin:0;font:800 1.55rem var(--display)}
-.theme-swatch{height:60px;border-radius:6px;margin-bottom:8px;background:conic-gradient(var(--light) 25%,var(--dark) 0 50%,var(--light) 0 75%,var(--dark) 0) 0 0/30px 30px}
+
 #themes button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #themes button:disabled{cursor:default}
 
@@ -262,7 +262,7 @@ h1[tabindex="-1"]:focus{outline:none}
 
 /* Home, Adventure and Play */
 #home,#adventure,#play,#puzzles{--menu-line:color-mix(in srgb,var(--fg) 16%,transparent);gap:20px}
-main:has(:is(#home,#adventure,#play,#puzzles):not([hidden])){max-width:1100px}
+main:has(.menu-view:not([hidden])){max-width:1100px}
 .hero{
   display:grid;
   grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
@@ -371,7 +371,7 @@ main:has(:is(#home,#adventure,#play,#puzzles):not([hidden])){max-width:1100px}
 #star-progress::-moz-progress-bar{background:var(--accent)}
 .daily-banner{
   display:grid;justify-items:start;gap:8px;padding:clamp(18px,4vw,36px);border-radius:18px;color:#fff9ec;
-  background:linear-gradient(90deg,#17231bf7 15%,#17231bce 50%,#17231b22),url(../images/chapter-fortress.jpg) right 32% / max(54%,230px) auto no-repeat,#17231b;
+  background:linear-gradient(90deg,#17231bf7 15%,#17231bce 50%,#17231b22),url(../images/daily.jpg) right center / max(70%,320px) auto no-repeat,#17231b;
 }
 #puzzle-stats{color:#ffdfae;font-size:.9rem}
 .practice-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -401,4 +401,43 @@ main:has(:is(#home,#adventure,#play,#puzzles):not([hidden])){max-width:1100px}
   .practice-modes button{min-height:66px;padding:10px 12px}
   .home-shortcuts .mode-icon,.practice-modes .mode-icon{width:38px;height:38px}
   .home-shortcuts span span,.practice-modes span span,#summary{font-size:.84rem}
+}
+
+/* Board preferences */
+[data-hide-coordinates] #board .coord,[data-hide-legal] #board button.go::after,
+[data-hide-animations] .pop::before{display:none}
+[data-hide-highlights] #board button:is(.last-w,.last-b){background-image:none}
+[data-hide-animations] .hop{animation:none}
+@media(min-width:740px){
+  .site-nav button:not([data-view="home"]){display:flex;align-items:center;gap:5px}
+  .site-nav svg{display:block;width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}
+  .site-nav button[data-view="settings"] span{font-size:1.1rem}
+  #themes{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+.castle-banner{
+  padding:clamp(20px,5vw,56px) 24px;color:#fff9ed;border-radius:18px;
+  background:linear-gradient(90deg,#10261ff5 12%,#10261fb3 42%,transparent 85%),url(../images/castle.jpg) right center / max(78%,370px) auto no-repeat,#10261f;
+}
+.kingdom-stats dt span{display:inline-grid;place-items:center;border-radius:8px;width:29px;height:29px;margin-right:7px;color:#142119;background:#99c49c;font-weight:700}
+.kingdom-stats div:nth-child(2) span{background:#f3cd74}
+.kingdom-stats div:nth-child(3) span{background:#a7cde0}
+.kingdom-stats div:nth-child(4) span{background:#f7a77b}
+#themes button{display:flex;flex-direction:column;align-items:flex-start;padding:10px;gap:3px}
+#themes .theme-swatch{width:100%;display:grid;grid-template-columns:repeat(8,1fr);border-radius:7px;overflow:hidden;margin-bottom:6px}
+.theme-swatch span{aspect-ratio:1;display:grid;background:var(--light)}
+.theme-swatch span:is(:nth-child(16n+2),:nth-child(16n+4),:nth-child(16n+6),:nth-child(16n+8),:nth-child(16n+9),:nth-child(16n+11),:nth-child(16n+13),:nth-child(16n+15)){background:var(--dark)}
+.theme-swatch svg{width:100%;height:100%}
+#themes progress{width:100%;height:8px;accent-color:var(--accent)}
+.preferences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;accent-color:var(--accent)}
+.preferences section{display:grid;align-content:start;gap:8px;background:var(--panel);border-radius:16px;padding:20px}
+.preferences label{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.preferences input[type=checkbox]{width:21px;height:21px;cursor:pointer}
+.preferences input[type=range]{flex:1;min-width:0}
+.progress-transfer{grid-column:1/-1}
+@media(max-width:739px){
+  #themes,.kingdom-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .preferences{grid-template-columns:minmax(0,1fr)}
+  .kingdom-stats div{padding:10px}
+  .kingdom-stats dt{font-size:.85rem}
+  .castle-banner{min-height:135px;display:flex;align-items:center}
 }

@@ -152,7 +152,7 @@ function renderPlayers(fullMatch,moves){
 function slideMatchPiece(move){
   const from=cells[SQUARES.indexOf(move.from)],to=cells[SQUARES.indexOf(move.to)];
   const art=to?.querySelector("svg");
-  if(!art?.animate||!from||boardDrag?.ghost||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(!preferences.animations||!art?.animate||!from||boardDrag?.ghost||matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const start=from.getBoundingClientRect(),end=to.getBoundingClientRect();
   const direction=$("board").dataset.flipped==="true"?-1:1;
   art.animate([
@@ -172,7 +172,7 @@ function draw(moved){
   const reviewing=reviewPly!==null;
   const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
   cells.forEach((b,i)=>{
-    b.toggleAttribute("data-drag-piece",!reviewing&&Boolean(ctrl.canDrag?.(i)));
+    b.toggleAttribute("data-drag-piece",preferences.drag&&!reviewing&&Boolean(ctrl.canDrag?.(i)));
     b.toggleAttribute("data-check-king",boardView.checkKing===i);
     const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
     b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");

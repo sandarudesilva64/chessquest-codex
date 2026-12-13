@@ -30,7 +30,7 @@
       <button data-view="puzzles"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v5h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 0 0-6z"/></svg>Puzzles</button>
       <button data-view="play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9z"/></svg>Play</button>
       <button data-view="kingdom"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l5 5 4-8 4 8 5-5-2 11H5zM6 21h12"/></svg>Kingdom</button>
-      <button data-view="settings">Settings</button>
+      <button data-view="settings"><span aria-hidden="true">⚙︎</span> Settings</button>
     </nav>
     <button class="settings-gear" data-view="settings" aria-label="Settings"><span aria-hidden="true">⚙︎</span></button>
   </header>
@@ -176,20 +176,53 @@
     <p id="online-status" role="status"></p>
   </section>
   <section id="kingdom" class="menu-view" aria-labelledby="kingdom-title" hidden>
-    <h1 id="kingdom-title" tabindex="-1">Your kingdom</h1>
+    <h1 class="castle-banner" id="kingdom-title" tabindex="-1">Your kingdom</h1>
     <dl class="kingdom-stats">
-      <div><dt>Adventure levels</dt><dd id="kingdom-levels"></dd></div>
-      <div><dt>Stars earned</dt><dd id="kingdom-stars"></dd></div>
-      <div><dt>Puzzles solved</dt><dd id="kingdom-puzzles"></dd></div>
-      <div><dt>Daily streak</dt><dd id="kingdom-streak"></dd></div>
+      <div><dt><span aria-hidden="true">⚑</span>Adventure levels</dt><dd id="kingdom-levels"></dd></div>
+      <div><dt><span aria-hidden="true">★</span>Stars earned</dt><dd id="kingdom-stars"></dd></div>
+      <div><dt><span aria-hidden="true">♜</span>Puzzles solved</dt><dd id="kingdom-puzzles"></dd></div>
+      <div><dt><span aria-hidden="true">ϟ</span>Daily streak</dt><dd id="kingdom-streak"></dd></div>
     </dl>
     <h2>Board themes</h2>
     <div class="mode-links" id="themes"></div>
   </section>
   <section id="settings" class="menu-view" aria-labelledby="settings-title" hidden>
     <h1 id="settings-title" tabindex="-1">Settings</h1>
-    <h2>Audio</h2>
-    <div class="row"><button class="mute">Sound: on</button></div>
+    <div class="preferences">
+      <section>
+        <h2>Appearance</h2>
+        <label>Color scheme <select id="appearance" class="time-control">
+          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select></label>
+      </section>
+      <section>
+        <h2>Audio</h2>
+        <div class="row"><button class="mute">Sound: on</button></div>
+        <label>Volume <input type="range" id="volume" min="0" max="100"><output for="volume" id="volume-label"></output></label>
+      </section>
+      <section>
+        <h2>Board</h2>
+        <label>Coordinates <input type="checkbox" id="coordinates"></label>
+        <label>Legal moves <input type="checkbox" id="legal"></label>
+        <label>Last-move highlights <input type="checkbox" id="highlights"></label>
+      </section>
+      <section>
+        <h2>Gameplay</h2>
+        <label>Piece animations <input type="checkbox" id="animations"></label>
+        <label>Drag and drop <input type="checkbox" id="drag"></label>
+      </section>
+      <section class="progress-transfer">
+        <h2>Progress</h2>
+        <p>Transfer stars, puzzle totals, daily completions and your board theme. Import keeps your best scores. Unfinished games stay on this device.</p>
+        <div class="row">
+          <button id="export-progress">Export progress</button>
+          <button id="import-progress">Import progress</button>
+          <input hidden type="file" id="progress-file" accept=".json,application/json">
+        </div>
+        <p role="status" id="transfer-status"></p>
+      </section>
+    </div>
+    <p id="settings-status" role="status"></p>
   </section>
   <section id="game" hidden>
   <h1 id="title" tabindex="-1"></h1>
@@ -348,4 +381,5 @@
 <script src="js/screen.js"></script>
 <script src="js/home.js"></script>
 <script src="js/online.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/panel.js"></script>

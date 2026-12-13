@@ -3,7 +3,7 @@ let soundOn=true, audio;
 try{soundOn=localStorage.getItem("sound")!=="off";}catch(e){}
 function toggleSound(){soundOn=!soundOn;try{localStorage.setItem("sound",soundOn?"on":"off");}catch(e){}}
 function sound(name){
-  if(!soundOn) return;
+  if(!soundOn||preferences.volume===0) return;
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
     if(audio.state!=="running") audio.resume(); // some browsers start audio paused
@@ -11,7 +11,7 @@ function sound(name){
     notes.forEach((f,k)=>{
       const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+k*.13;
       o.type="triangle"; o.frequency.value=f;
-      g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+      g.gain.setValueAtTime(.5*preferences.volume/100,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.26);
     });
   }catch(e){}

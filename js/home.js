@@ -128,12 +128,26 @@ function renderKingdom(){
     const swatch=document.createElement("span");
     swatch.className="theme-swatch";swatch.dataset.theme=theme.id;
     swatch.setAttribute("aria-hidden","true");
+    const preview=["r","n","b","q","k","b","n","r","p","p","p","p","p","p","p","p"];
+    for(let square=0;square<64;square++){
+      const tile=document.createElement("span");
+      const type=preview[square<32?square:(7-Math.floor(square/8))*8+square%8];
+      if(type) tile.innerHTML=piece(type.toUpperCase(),square>=32);
+      swatch.append(tile);
+    }
     const title=document.createElement("strong");title.textContent=theme.name;
     const status=document.createElement("span");
     status.textContent=chosen?"Equipped":b.disabled
       ? theme.boss?"Defeat the Dark King to unlock":(needed-earned)+" more "+(usesPuzzles?(needed-earned===1?"puzzle":"puzzles"):(needed-earned===1?"star":"stars"))+" to unlock"
       : "Equip theme";
-    b.append(swatch,title,status);
+    if(b.disabled){
+      title.textContent="🔒 "+theme.name;
+      const meter=document.createElement("progress");
+      meter.max=theme.boss?LEVELS.length:needed;
+      meter.value=theme.boss?LEVELS.filter(level=>done[level.id]).length:earned;
+      meter.setAttribute("aria-label",theme.name+" unlock progress");
+      b.append(swatch,title,status,meter);
+    }else b.append(swatch,title,status);
     b.onclick=()=>{
       extra.theme=theme.id;store();renderKingdom();
       $("themes").children[THEMES.indexOf(theme)].focus();
