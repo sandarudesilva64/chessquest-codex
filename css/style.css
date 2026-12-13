@@ -161,3 +161,22 @@ h1[tabindex="-1"]:focus{outline:none}
 #chapter-story summary{cursor:pointer;font-weight:700}
 #chapter-story p{padding-top:6px}
 [data-theme="crown"]{--light:#f6dfad;--dark:#94633e}
+
+/* Give the board more room during play, while menus keep their compact width. */
+@media (min-width:520px) and (max-width:739px){
+  #game{max-width:580px}
+}
+@media (min-width:740px){
+  main:has(#game:not([hidden])){max-width:1180px}
+  #game{
+    --board-size:clamp(420px, calc(100svh - 205px), 680px);
+    grid-template-columns:minmax(0, min(65%, var(--board-size))) minmax(0, 1fr);
+    column-gap:clamp(20px, 2.5vw, 32px);
+  }
+  #game #title{font-size:clamp(2rem, 3vw, 2.5rem)}
+  #game #goal{font-size:1.05rem}
+  #game #owl{width:60px;height:60px}
+  #game #msg{font-size:1.25rem;padding:12px 14px}
+  .game-controls button{min-height:48px}
+  #game .coord{font-size:clamp(12px, 1.2vw, 15px)}
+}
