@@ -123,5 +123,5 @@ export async function handleRoom(request, store, now = Date.now()) {
     updatedClock[side] += updatedClock.increment;
     updatedClock.since = now;
   }
-  return save({ ...room, clock: updatedClock, drawOffer: current.drawOffer === side ? side : null, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
+  return save({ ...room, clock: updatedClock, drawOffer: current.drawOffer === side ? side : null, drawDeclinedFor: null, moves: [...room.moves, { from, to, promotion: played.promotion }] }, side);
 }

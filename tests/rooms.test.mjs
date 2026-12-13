@@ -108,3 +108,14 @@ test("server clocks wait for White, award increment, and decide timeouts",async(
   const rematch=(await send("rematch",black,{code,round:1})).body;
   assert.deepEqual(rematch.clock,{w:180000,b:180000,active:null});
 });
+
+test("a declined draw offer is forgotten after the next move",async()=>{
+  const {send}=setup();
+  const {code}=(await send("create",white)).body;
+  const joined=(await send("join",black,{code})).body;
+  const offered=(await send("offer_draw",white,{code,revision:joined.revision})).body;
+  const declined=(await send("decline_draw",black,{code,revision:offered.revision})).body;
+  assert.equal(declined.drawDeclinedFor,"w");
+  const moved=(await send("move",white,{code,revision:declined.revision,move:{from:"e2",to:"e4"}})).body;
+  assert.equal(moved.drawDeclinedFor,null);
+});
