@@ -34,7 +34,7 @@ $("resume-play-button").onclick=()=>{
 function setMenu(view){
   for(const id of menuViews) $(id).hidden=id!==view;
   document.querySelectorAll(".site-header [data-view]").forEach(button=>{
-    if(button.dataset.view===view) button.setAttribute("aria-current","page");
+    if(button.dataset.view===(view==="online"?"play":view)) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
 }
@@ -46,6 +46,8 @@ function showHome(view="home",focus=true){
   if(view==="online") refreshOnlineLobby();
   const starCount=totalStars();
   const stars=starCount+" of "+LEVELS.length*3+" stars";
+  $("star-progress").max=LEVELS.length*3;
+  $("star-progress").value=starCount;
   $("summary").textContent="★ "+stars+" · "+extra.puzzles+(extra.puzzles===1?" puzzle solved":" puzzles solved");
   $("adventure-progress").textContent="★ "+stars;
   const next=LEVELS.findIndex((level,k)=>!done[level.id]&&unlocked(LEVELS,done,k));
@@ -102,6 +104,9 @@ $("jump-special").onclick=()=>{
   $("special-moves").scrollIntoView({block:"start"});
 };
 $("guided-mode-icon").innerHTML=OWL;
+document.querySelectorAll(".mode-icon[data-piece]").forEach(icon=>{
+  icon.innerHTML=piece(icon.dataset.piece,true);
+});
 
 function renderKingdom(){
   const stars=totalStars();
@@ -109,6 +114,7 @@ function renderKingdom(){
   $("kingdom-stars").textContent=stars+" / "+LEVELS.length*3;
   $("kingdom-puzzles").textContent=extra.puzzles;
   const streak=dailyStreak(dailyDate(),extra.daily);
+  $("puzzle-stats").textContent=streak+"-day streak · "+extra.puzzles+(extra.puzzles===1?" puzzle solved":" puzzles solved");
   $("kingdom-streak").textContent=streak+(streak===1?" day":" days");
   $("board").dataset.theme=extra.theme;
   $("themes").replaceChildren(...THEMES.map(theme=>{
