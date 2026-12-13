@@ -1,7 +1,7 @@
 // The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
 const $=id=>document.getElementById(id);
 let previousMatchMoves=[];
-let reviewPly=null, renderedHistory=null, resultDismissed=false;
+let reviewPly=null, renderedHistory=null, reviewTip=null, resultDismissed=false;
 let ctrl=null, current=null, cells=[], helped=false, last=null;
 const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
 let stats=blank();
@@ -70,7 +70,7 @@ function openGame(what){
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
   previousMatchMoves=[];
-  reviewPly=null;renderedHistory=null;resultDismissed=false;
+  reviewPly=null;renderedHistory=null;reviewTip=null;resultDismissed=false;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -215,7 +215,10 @@ function draw(moved){
     $("room-invite").hidden=onlineRoom.ready;
   }
   const ended=fullMatch&&Boolean(v.over);
-  if(!ended) resultDismissed=false;
+  if(!ended){resultDismissed=false;reviewTip=null;}
+  const showTip=ended&&resultDismissed&&Boolean(reviewTip);
+  $("review-tip").hidden=!showTip;
+  $("msg").hidden=showTip;
   $("room-result-overlay").hidden=!ended||resultDismissed;
   $("room-show-result").hidden=!ended||!resultDismissed;
   if(ended){
@@ -324,7 +327,48 @@ function setReview(ply){
   reviewPly=ply!==null&&ply>=ctrl.history().length?null:ply;
   draw();
 }
-// The sideways list of moves shown above the board on phones
+// Pick one moment from the moves that were actually played.
+function matchReviewTip(moves,side){
+  const color=side=>side==="w"?"White":"Black";
+  let capture=null, gain=0;
+  moves.forEach((move,i)=>{
+    if(!move.captured) return;
+    const reply=moves[i+1];
+    // An immediate recapture on this square can make it an even trade.
+    const value=COACH_VALUES[move.captured]-(reply?.to===move.to&&reply.captured?COACH_VALUES[reply.captured]:0);
+    const preferLoss=side&&capture?.move.color===side&&move.color!==side;
+    if(value<=0||value<gain||(value===gain&&!preferLoss)) return;
+    capture={move,ply:i+1};
+    gain=value;
+  });
+  const tip=(move,ply,text)=>({ply,square:move.to,text});
+  const last=moves.at(-1);
+  if(gain<3&&last.san.endsWith("#")){
+    return tip(last,moves.length,color(last.color)+" gave checkmate with "+last.san+". Look at which pieces cover the king’s escape squares.");
+  }
+  if(capture){
+    const {move,ply}=capture;
+    const lost=move.color==="w"?"b":"w";
+    const square=move.flags.includes("e")?move.to[0]+move.from[1]:move.to;
+    const piece=COACH_PIECES[move.captured];
+    const owner=side===lost?"your":color(lost)+"’s";
+    return tip(move,ply,color(move.color)+" captured "+owner+" "+piece+" on "+square+". Look at how the attacker reached that square.");
+  }
+  const promotion=moves.findIndex(move=>move.promotion);
+  if(promotion!==-1){
+    const move=moves[promotion];
+    return tip(move,promotion+1,color(move.color)+" reached "+move.to+" and promoted a pawn to a "+COACH_PIECES[move.promotion]+".");
+  }
+  const check=moves.findIndex(move=>move.san.endsWith("+"));
+  if(check!==-1){
+    const move=moves[check];
+    return tip(move,check+1,color(move.color)+" gave check with "+move.san+". Look for a way to get the king out of check.");
+  }
+  const opening=moves.findIndex(move=>move.color===side);
+  const first=Math.max(0,opening), move=moves[first];
+  return tip(move,first+1,color(move.color)+" opened with "+move.san+". Look at which squares the piece controls after moving to "+move.to+".");
+}
+// The sideways list of moves shown below the board on phones
 function renderStrip(history){
   $("strip-list").replaceChildren(...history.map((move,i)=>{
     const li=document.createElement("li"),button=document.createElement("button");
@@ -456,9 +500,18 @@ function setupButtons(){
   $("strip-live").onclick=()=>setReview(null);
   $("strip-pgn").onclick=()=>{$("more").open=false;$("save-pgn").click();};
   $("review-game").onclick=()=>{
+    const moves=ctrl.moveDetails();
+    if(!moves.length) return;
+    const side=current.kind==="online"?onlineRoom.side:current.local?null:"w";
+    reviewTip=matchReviewTip(moves,side);
+    $("review-tip-text").textContent=reviewTip.text;
     $("move-history").open=true;
-    setReview(ctrl.history().length);
-    $(matchMedia("(max-width:739px)").matches?"strip-prev":"review-prev").focus();
+    setReview(moves.length);
+    $("review-tip-move").focus();
+  };
+  $("review-tip-move").onclick=()=>{
+    setReview(reviewTip.ply);
+    cells[SQUARES.indexOf(reviewTip.square)].focus();
   };
   $("demo-done").onclick=()=>{closeDemo();$("title").focus();};
   $("owl").innerHTML=OWL;

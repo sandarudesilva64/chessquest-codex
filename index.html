@@ -188,7 +188,15 @@
     <button type="button" id="strip-live" aria-label="Return to game">»</button>
   </div>
   <p id="board-help" class="visually-hidden">Use the arrow keys to move between squares. Press Enter or Space to select a square.</p>
-  <div class="guide"><span id="owl"></span><p id="msg" role="status"></p></div>
+  <div class="guide">
+    <span id="owl"></span>
+    <p id="msg" role="status"></p>
+    <section id="review-tip" aria-labelledby="review-tip-title" hidden>
+      <strong id="review-tip-title">Ollie’s takeaway</strong>
+      <p id="review-tip-text"></p>
+      <div class="row"><button type="button" id="review-tip-move" aria-describedby="review-tip-text">Show me the move</button></div>
+    </section>
+  </div>
   <div class="row game-controls">
     <span id="count"></span>
     <div id="room-tools" class="row" hidden>
