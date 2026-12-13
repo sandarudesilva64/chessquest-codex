@@ -45,11 +45,11 @@ function showInvite(name){
 }
 function onlineMatchMessage(state){
   const color=side=>side==="w"?"White":"Black";
-  if(state.ending?.type==="draw") return "Draw.";
+  if(state.ending?.type==="draw") return state.ending.reason?"Draw by "+state.ending.reason+".":"Draw.";
   if(state.ending) return color(state.ending.winner)+(state.ending.type==="time"?" wins on time.":" wins by "+state.ending.type+".");
   if(!state.ready) return "Waiting for a friend to join.";
   return (state.side===state.turn?"Your turn":"Waiting for your opponent")+
-    " · "+color(state.turn)+" to move.";
+    " · "+color(state.turn)+" to move."+(state.check?" "+color(state.turn)+" is in check.":"");
 }
 function onlineClockView(){
   if(!onlineClockAnchor) return null;
@@ -151,6 +151,9 @@ async function onlineAction(action,move){
   }finally{onlinePending=false;}
 }
 function setupOnline(){
+  $("room-offer-draw").onclick=()=>onlineAction("offer_draw");
+  $("room-accept-draw").onclick=()=>onlineAction("accept_draw");
+  $("room-decline-draw").onclick=()=>onlineAction("decline_draw");
   $("room-rematch").onclick=()=>onlineAction("rematch");
   addEventListener("online",()=>{if(onlineRoom){$("room-connection").textContent="Reconnecting…";scheduleRoomPoll();}});
   addEventListener("offline",()=>{if(onlineRoom) $("room-connection").textContent="You’re offline. The room will reconnect when you’re back online.";});
