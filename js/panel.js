@@ -6,7 +6,9 @@ function panel(){
   $("stats").innerHTML=stats.map((x,k)=>"<tr><td>"+[k+1,x.moves,x.hints,x.undos,x.restarts,x.losses,x.won?Math.round(x.ms/1000)+"s":"-",x.won?"Yes":"No"].join("</td><td>")+"</td></tr>").join("");
 }
 function auto(){closeDemo();helped=true;const r=ctrl&&ctrl.auto();if(r)after({...r,msg:r.msg+" (test panel)"});return !!r;}
-function show(on){$("admin").hidden=!on;panel();}
+// The test panel only opens when the game runs from your own computer, never on the published site.
+const LOCAL=location.protocol==="file:"||["localhost","127.0.0.1"].includes(location.hostname);
+function show(on){$("admin").hidden=!(on&&LOCAL);panel();}
 LEVELS.forEach((l,k)=>{const b=document.createElement("button");b.textContent=k+1;b.title=l.title;b.onclick=()=>openGame({kind:"level",k});$("jump").appendChild(b);});
 $("step").onclick=auto;
 $("solve").onclick=()=>{const target=ctrl;let n=0;const go=()=>{if(ctrl!==target||ctrl.view().over||n++>200)return;auto();setTimeout(go,450);};go();};
