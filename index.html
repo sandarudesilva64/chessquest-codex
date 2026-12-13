@@ -158,7 +158,18 @@
     <button id="flip-board" hidden aria-pressed="false">Flip board</button>
     <button id="tomap">Map</button>
     <button id="next" class="primary" hidden>Next level</button>
-    <details id="move-history" hidden><summary>Move history</summary><ol id="move-list"></ol><button id="save-pgn">Download PGN</button></details>
+    <button id="review-game" hidden>Review game</button>
+    <details id="move-history" hidden>
+      <summary>Move history</summary>
+      <div class="row review-controls">
+        <button id="review-prev" type="button">Previous</button>
+        <button id="review-next" type="button">Next</button>
+        <button id="review-live" type="button">Return to game</button>
+      </div>
+      <p id="review-position" role="status"></p>
+      <ol id="move-list"></ol>
+      <button id="save-pgn">Download PGN</button>
+    </details>
   </div>
   </section>
   <section id="admin" hidden aria-label="Test panel">
