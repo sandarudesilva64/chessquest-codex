@@ -1,6 +1,6 @@
 // The board screen. A "controller" (mini.js or chess-mode.js) decides what is on it.
 const $=id=>document.getElementById(id);
-let reviewPly=null, renderedHistory=null;
+let reviewPly=null, renderedHistory=null, resultDismissed=false;
 let ctrl=null, current=null, cells=[], helped=false, last=null;
 const blank=()=>LEVELS.map(()=>({moves:0,hints:0,undos:0,restarts:0,losses:0,ms:0,since:0,won:false}));
 let stats=blank();
@@ -65,7 +65,7 @@ function openGame(what){
   const board=$("board");board.dataset.flipped=String(what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
-  reviewPly=null;renderedHistory=null;
+  reviewPly=null;renderedHistory=null;resultDismissed=false;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
@@ -149,6 +149,7 @@ function draw(moved){
   $("count").textContent=v.count;
   const online=current.kind==="online";
   $("room-tools").hidden=!online;
+  if(!online) $("room-result-overlay").hidden=true;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
     const playing=onlineRoom.ready&&!onlineRoom.ending;
@@ -165,8 +166,10 @@ function draw(moved){
     if($("room-draw-status").textContent!==drawMessage) $("room-draw-status").textContent=drawMessage;
     $("room-invite").hidden=onlineRoom.ready;
     const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
-    const result=$("room-result"), ending=onlineRoom.ending;
-    result.hidden=!ending;
+    const ending=onlineRoom.ending;
+    if(!ending) resultDismissed=false;
+    $("room-result-overlay").hidden=!ending||resultDismissed;
+    $("room-show-result").hidden=!ending||!resultDismissed;
     if(ending){
       if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
       const title=ending.type==="draw"?"Draw":ending.winner===onlineRoom.side?"You won":"You lost";
@@ -242,6 +245,11 @@ function tap(i){
   const r=ctrl.tap(i), s=stat();
   if(r&&r.moved&&s){s.moves++;if(!s.since)s.since=Date.now();}
   after(r);
+}
+function showRoomResult(show){
+  resultDismissed=!show;
+  draw();
+  $(show?"room-dismiss-result":"room-show-result").focus();
 }
 function setReview(ply){
   reviewPly=ply;
