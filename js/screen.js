@@ -149,7 +149,6 @@ function draw(moved){
   $("count").textContent=v.count;
   const online=current.kind==="online";
   $("room-tools").hidden=!online;
-  if(!online) $("room-result-overlay").hidden=true;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
     const playing=onlineRoom.ready&&!onlineRoom.ending;
@@ -165,22 +164,24 @@ function draw(moved){
       offer?"Draw offer sent.":declined?"Your opponent declined your draw offer.":"";
     if($("room-draw-status").textContent!==drawMessage) $("room-draw-status").textContent=drawMessage;
     $("room-invite").hidden=onlineRoom.ready;
-    const rematch=$("room-rematch"), votes=onlineRoom.rematch||[];
-    const ending=onlineRoom.ending;
-    if(!ending) resultDismissed=false;
-    $("room-result-overlay").hidden=!ending||resultDismissed;
-    $("room-show-result").hidden=!ending||!resultDismissed;
-    if(ending){
-      if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
-      const title=ending.type==="draw"?"Draw":ending.winner===onlineRoom.side?"You won":"You lost";
-      const heading=$("room-result-title"), reason=$("room-result-reason");
-      if(heading.textContent!==title) heading.textContent=title;
-      const message=onlineMatchMessage(onlineRoom);
-      if(reason.textContent!==message) reason.textContent=message;
-      $("room-review").hidden=!history.length;
-    }
-    rematch.disabled=votes.includes(onlineRoom.side);
-    rematch.textContent=rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
+  }
+  const ended=fullMatch&&Boolean(v.over);
+  if(!ended) resultDismissed=false;
+  $("room-result-overlay").hidden=!ended||resultDismissed;
+  $("room-show-result").hidden=!ended||!resultDismissed;
+  if(ended){
+    if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
+    const winner=online?onlineRoom.ending.winner:v.over==="win"?"w":"b";
+    const title=v.over==="draw"?"Draw":current.local?(winner==="w"?"White wins":"Black wins"):
+      winner===(online?onlineRoom.side:"w")?"You won":"You lost";
+    const heading=$("room-result-title"), reason=$("room-result-reason");
+    const message=online?onlineMatchMessage(onlineRoom):$("msg").textContent.replace(/ \(test panel\)$/,"");
+    if(heading.textContent!==title) heading.textContent=title;
+    if(reason.textContent!==message) reason.textContent=message;
+    $("room-review").hidden=!history.length;
+    const rematch=$("room-rematch"),votes=online?(onlineRoom.rematch||[]):[];
+    rematch.disabled=online&&votes.includes(onlineRoom.side);
+    rematch.textContent=!online?"New game":rematch.disabled?"Rematch requested":votes.length?"Accept rematch":"Request rematch";
   }
   $("reset").hidden=online;
   $("undo").hidden=online;
@@ -188,7 +189,7 @@ function draw(moved){
   $("flip-board").setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   $("move-history").hidden=!fullMatch;
   if(fullMatch) renderReview(history,v);
-  $("review-game").hidden=online||!fullMatch||!v.over||!history.length;
+  $("review-game").hidden=true;
   $("undo").disabled=reviewing||!v.canUndo;
   $("hint").hidden=!!current.local||online;
   $("hint").disabled=reviewing||!!v.over||!!v.promotion;
