@@ -178,7 +178,15 @@ function setupOnline(){
       $("room-feedback").textContent="Invite link copied.";
     }catch{$("room-feedback").textContent="Share room code "+code+".";}
   };
-  $("room-review").onclick=()=>$("review-game").click();
+  $("room-show-result").onclick=()=>showRoomResult(true);
+  $("room-dismiss-result").onclick=()=>showRoomResult(false);
+  $("room-result-overlay").addEventListener("keydown",event=>{
+    if(event.key==="Escape") showRoomResult(false);
+  });
+  $("room-review").onclick=()=>{
+    showRoomResult(false);
+    $("review-game").click();
+  };
   const resignDialog=$("room-resign-dialog");
   $("room-resign").onclick=()=>{
     resignDialog.returnValue="cancel";
