@@ -53,6 +53,9 @@ function openGame(what){
   setAddress(ctrl.address);
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options",online:"Room lobby"}[parent];
   $("tomap").onclick=()=>go(parent);
+  $("game").toggleAttribute("data-match",what.kind==="play"||what.kind==="online");
+  $("more").open=false;
+  if($("restart-dialog").open) $("restart-dialog").close("cancel");
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const chapter=what.kind==="level"?CHAPTERS.find(chapter=>chapter.first===l.id):null;
   const story=$("chapter-story");
@@ -408,10 +411,21 @@ function setupButtons(){
   });
   $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
-  $("reset").onclick=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;
+  const restart=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;
     if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
     ctrl.isMatch=false; // don't save the game we are throwing away
     openGame(current);};
+  const restartDialog=$("restart-dialog");
+  let restarting=null;
+  $("reset").onclick=()=>{
+    $("more").open=false;
+    // only a full match with moves in it is worth asking about
+    if(!ctrl.isMatch||ctrl.view().over||!ctrl.history().length) return restart();
+    restarting=ctrl;restartDialog.returnValue="cancel";restartDialog.showModal();
+  };
+  restartDialog.addEventListener("close",()=>{
+    if(restartDialog.returnValue==="restart"&&ctrl===restarting) restart();
+  });
   addEventListener("pagehide",persist);
   $("resume-button").onclick=resumeMatch;
 }

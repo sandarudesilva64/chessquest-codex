@@ -188,12 +188,12 @@ h1[tabindex="-1"]:focus{outline:none}
 #move-list li button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 
 .match-notice{flex-basis:100%;display:grid;gap:8px;padding:12px 14px;border:1px solid var(--muted);border-radius:12px;background:var(--panel)}
-.match-notice h2,#room-resign-dialog h2{margin:0;font:800 1.4rem var(--display)}
-.match-notice p,#room-resign-dialog p{margin:0}
+.match-notice h2,#room-resign-dialog h2,.confirm-dialog h2{margin:0;font:800 1.4rem var(--display)}
+.match-notice p,#room-resign-dialog p,.confirm-dialog p{margin:0}
 .match-notice [role="status"]{display:grid;gap:4px}
-#room-resign-dialog{max-width:min(420px,calc(100% - 32px));color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:14px;padding:20px}
-#room-resign-dialog form{display:grid;gap:10px}
-#room-resign-dialog::backdrop{background:#0009}
+#room-resign-dialog,.confirm-dialog{max-width:min(420px,calc(100% - 32px));color:var(--fg);background:var(--panel);border:1px solid var(--muted);border-radius:14px;padding:20px}
+#room-resign-dialog form,.confirm-dialog form{display:grid;gap:10px}
+#room-resign-dialog::backdrop,.confirm-dialog::backdrop{background:#0009}
 
 #board-stage{position:relative;min-width:0}
 #room-result-overlay{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#1021179e;border-radius:10px;padding:12px}
@@ -214,3 +214,17 @@ h1[tabindex="-1"]:focus{outline:none}
 #promotion-menu button:hover,#promotion-menu button:focus-visible{background:var(--gold)}
 #promotion-menu svg{display:block;width:100%;height:100%}
 #promotion-menu #cancel-promotion{aspect-ratio:2;font:700 1.3rem/1 var(--body);color:#444;background:#dcdcd6}
+
+/* "More" menu under the board */
+#more summary{list-style:none;cursor:pointer;font:700 1rem var(--body);min-height:44px;display:flex;align-items:center;padding:0 12px;border:2px solid var(--fg);border-radius:999px}
+#more summary::-webkit-details-marker{display:none}
+#more summary::after{content:"▾";margin-left:6px}
+#more[open]{flex-basis:100%}
+#more[open] summary{width:max-content}
+#more[open] summary::after{content:"▴"}
+#more .row{margin-top:8px;padding:10px;border-radius:12px;background:var(--panel)}
+/* On phones a match gets a small heading, so the board sits higher */
+@media (max-width:739px){
+  #game[data-match] #title{font-size:1.15rem;margin:0}
+  #game[data-match] #mission-intro{display:none}
+}
