@@ -160,7 +160,10 @@ function setupOnline(){
   $("room-offer-draw").onclick=()=>onlineAction("offer_draw");
   $("room-accept-draw").onclick=()=>onlineAction("accept_draw");
   $("room-decline-draw").onclick=()=>onlineAction("decline_draw");
-  $("room-rematch").onclick=()=>onlineAction("rematch");
+  $("room-rematch").onclick=()=>{
+    if(current?.kind==="online") onlineAction("rematch");
+    else if(current?.kind==="play"&&ctrl.view().over) $("next").click();
+  };
   addEventListener("online",()=>{if(onlineRoom){$("room-connection").textContent="Reconnecting…";scheduleRoomPoll();}});
   addEventListener("offline",()=>{if(onlineRoom) $("room-connection").textContent="You’re offline. The room will reconnect when you’re back online.";});
   $("create-room").onclick=()=>enterRoom("create");
