@@ -61,7 +61,7 @@ function openGame(what){
   ctrl.saved=!!resume;
   const parent=what.kind==="level"||what.kind==="special"?"adventure":what.kind==="puzzle"?"puzzles":what.kind==="online"?"online":"play";
   setMenu(null);$("game").hidden=false;
-  ctrl.address=parent+"-game";
+  ctrl.address=what.kind==="online"?"room-"+what.room.code:parent+"-game";
   setAddress(ctrl.address);
   $("tomap").textContent={adventure:"Map",puzzles:"Puzzles",play:"Play options",online:"Room lobby"}[parent];
   $("tomap").onclick=()=>go(parent);
@@ -149,7 +149,7 @@ function renderPlayers(fullMatch,moves){
     $("player-"+side).hidden=!fullMatch;
     if(!fullMatch) continue;
     const color=side==="w"?"White":"Black";
-    const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":opponentAway?" · Disconnected":" · Opponent"):
+    const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":opponentAway?" · Disconnected":reconnectNotice?" · Reconnected":" · Opponent"):
       current.local?color:color+" · "+(side===(current.player||"w")?"You":RIVALS[current.rival]?.[0]||"Computer");
     const label=$("player-name-"+side);
     label.textContent=name;

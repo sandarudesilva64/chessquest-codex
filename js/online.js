@@ -1,16 +1,41 @@
-// Private rooms use a player token kept in this browser tab.
 let onlineRoom=null,onlineTimer=null,onlinePending=false,opponentAway=false;
 let onlineSession,onlineClockAnchor=null,onlineClockTimer=null;
 try{onlineSession=JSON.parse(sessionStorage.getItem("chessquest-online"));}catch{}
-let playerToken;
-function tokenForRoom(){
-  return playerToken ||= onlineSession?.token || crypto.randomUUID().replaceAll("-","");
+// Each room has a separate secret. Only the public code goes into the URL.
+const seatKey="chessquest-seats";
+function seats(){
+  try{return JSON.parse(localStorage.getItem(seatKey))||{};}catch{return {};}
+}
+function savedSeat(code){
+  return onlineSession?.code===code?onlineSession:seats()[code];
+}
+function lastSeat(){
+  const list=seats();
+  if(onlineSession?.code) list[onlineSession.code]??=onlineSession;
+  return Object.values(list).filter(s=>s?.code&&!s.finished&&(!s.updated||s.updated>Date.now()-86400000))
+    .sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+}
+function storeSeat(code,seat){
+  const list=seats();
+  if(seat) list[code]=seat;
+  else delete list[code];
+  for(const key of Object.keys(list)){
+    if(list[key].updated<Date.now()-86400000) delete list[key];
+  }
+  try{localStorage.setItem(seatKey,JSON.stringify(list));}catch{}
+  if(seat||onlineSession?.code===code){
+    onlineSession=seat;
+    try{
+      if(seat) sessionStorage.setItem("chessquest-online",JSON.stringify(seat));
+      else sessionStorage.removeItem("chessquest-online");
+    }catch{}
+  }
 }
 async function roomRequest(action,code,fields={}){
   if(location.protocol==="file:") throw Error("Open the website to play online.");
   const response=await fetch("/api/rooms",{
     method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({action,code,token:tokenForRoom(),...fields}),
+    body:JSON.stringify({action,code,token:savedSeat(code)?.token,...fields}),
     signal:AbortSignal.timeout(12000)
   });
   if(!response.headers.get("content-type")?.includes("application/json"))
@@ -20,16 +45,18 @@ async function roomRequest(action,code,fields={}){
   return state;
 }
 function showRoomStatus(message){$("online-status").textContent=message;}
-function setRoomSession(state){
-  onlineSession={code:state.code,token:tokenForRoom()};
-  try{sessionStorage.setItem("chessquest-online",JSON.stringify(onlineSession));}catch{}
+function setRoomSession(state,token){
+  storeSeat(state.code,{code:state.code,token,updated:Date.now(),finished:!!state.ending});
 }
 function refreshOnlineLobby(){
-  $("resume-room").hidden=!onlineSession?.code;
+  const seat=lastSeat();
+  $("resume-room").hidden=!seat;
+  $("resume-online").hidden=!seat;
 }
 function reconnectRoute(name){
-  if(name!=="online-game"||!onlineSession?.code) return false;
-  enterRoom("state",onlineSession.code);
+  const code=onlineSession?.code||lastSeat()?.code;
+  if(name!=="online-game"||!code) return false;
+  enterRoom("state",code);
   return true;
 }
 function inviteFromHash(name){
@@ -40,6 +67,7 @@ function showInvite(name){
   if(!code) return false;
   showHome("online");
   $("room-code").value=code;
+  if(savedSeat(code)) {enterRoom("state",code);return true;}
   showRoomStatus("You’ve been invited. Select Join room to play.");
   return true;
 }
@@ -63,6 +91,7 @@ function updateOnlineClock(clock){
   clearInterval(onlineClockTimer);
   onlineClockTimer=clock?.active?setInterval(()=>renderClocks(onlineClockView()),100):null;
 }
+let reconnectNotice=false,noticeTimer;
 function syncRoom(state){
   if(current?.kind!=="online"||onlineRoom?.code!==state.code||state.revision<onlineRoom.revision) return;
   roomChat.receive(state);
@@ -70,7 +99,16 @@ function syncRoom(state){
   const away=state.ready&&!state.ending&&(state.opponentAway??opponentAway);
   const changed=away!==opponentAway;
   opponentAway=away;
-  $("room-connection").textContent=away?"Opponent disconnected. Waiting for reconnection…":"";
+  if(changed||state.ending){
+    clearTimeout(noticeTimer);
+    reconnectNotice=changed&&!away&&!state.ending;
+    if(reconnectNotice) noticeTimer=setTimeout(()=>{
+      reconnectNotice=false;
+      if($("room-connection").textContent==="Opponent reconnected.") $("room-connection").textContent="";
+      if(current?.kind==="online") draw();
+    },4000);
+  }
+  $("room-connection").textContent=away?"Opponent disconnected. Waiting for reconnection…":reconnectNotice?"Opponent reconnected.":"";
   if(state.revision===onlineRoom.revision){
     if(changed) draw();
     return;
@@ -79,6 +117,7 @@ function syncRoom(state){
     sound(!state.ending.winner?"back":state.ending.winner===state.side?"win":"lose",.15);
   }
   const swapped=state.side!==onlineRoom.side;
+  setRoomSession(state,onlineSession.token);
   onlineRoom=state;
   if(swapped) $("board").dataset.flipped=String(state.side==="b");
   ctrl.syncOnline(state);
@@ -96,7 +135,7 @@ function scheduleRoomPoll(){
     }catch(error){
       if(current?.kind==="online"&&onlineRoom?.code===code){
         if(error.status===404||error.status===403){
-          go("online");showRoomStatus(error.message);
+          storeSeat(code,null);go("online");showRoomStatus(error.message);
         }else $("room-connection").textContent="Connection interrupted. Reconnecting…";
       }
     }finally{
@@ -111,6 +150,7 @@ async function pollRoom(code){
   return state;
 }
 function closeOnlineRoom(){
+  clearTimeout(noticeTimer);reconnectNotice=false;
   roomChat.attach(null);
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;opponentAway=false;
   if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
@@ -122,8 +162,9 @@ async function enterRoom(action,code){
   showRoomStatus(action==="create"?"Creating room…":"Opening room…");
   try{
     const fields=action==="create"?{control:$("online-time-control").value}:{};
-    const state=await roomRequest(action,code,fields);
-    setRoomSession(state);
+    const token=(code && savedSeat(code)?.token)||crypto.randomUUID().replaceAll("-","");
+    const state=await roomRequest(action,code,{...fields,token});
+    setRoomSession(state,token);
     showRoomStatus("");
     if($("online").hidden) return;
     openGame({kind:"online",room:state});
@@ -132,8 +173,7 @@ async function enterRoom(action,code){
     scheduleRoomPoll();
   }catch(error){
     if(action==="state"&&(error.status===404||error.status===403)){
-      onlineSession=null;
-      try{sessionStorage.removeItem("chessquest-online");}catch{}
+      storeSeat(code,null);
       refreshOnlineLobby();
     }
     showRoomStatus(error.message);
@@ -168,6 +208,7 @@ async function onlineAction(action,move){
   }finally{onlinePending=false;}
 }
 function setupOnline(){
+  if(onlineSession?.token&&!onlineSession.updated) storeSeat(onlineSession.code,{...onlineSession,updated:Date.now()});
   $("room-offer-draw").onclick=()=>onlineAction("offer_draw");
   $("room-accept-draw").onclick=()=>onlineAction("accept_draw");
   $("room-decline-draw").onclick=()=>onlineAction("decline_draw");
@@ -182,7 +223,12 @@ function setupOnline(){
     event.preventDefault();
     enterRoom("join",$("room-code").value.trim().toLowerCase());
   };
-  $("resume-room").onclick=()=>enterRoom("state",onlineSession.code);
+  $("resume-online").onclick=$("resume-room").onclick=()=>{
+    const seat=lastSeat();
+    go("online");
+    if(seat) enterRoom("state",seat.code);
+  };
+  addEventListener("storage",e=>{if(e.key===seatKey) refreshOnlineLobby();});
   $("room-invite").onclick=async()=>{
     const link=new URL(location.pathname,location.origin);
     const code=onlineRoom.code;

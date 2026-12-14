@@ -43,7 +43,7 @@ function showHome(view="home",focus=true){
   leaveGame();ctrl=null;current=null;closeDemo();
   renderResume();
   $("game").hidden=true;setMenu(view);
-  if(view==="online") refreshOnlineLobby();
+  if(view==="online"||view==="home") refreshOnlineLobby();
   const starCount=totalStars();
   const stars=starCount+" of "+LEVELS.length*3+" stars";
   $("star-progress").max=LEVELS.length*3;
