@@ -74,6 +74,9 @@ function syncRoom(state){
     if(changed) draw();
     return;
   }
+  if(state.ending&&!onlineRoom.ending){
+    sound(!state.ending.winner?"back":state.ending.winner===state.side?"win":"lose",.15);
+  }
   const swapped=state.side!==onlineRoom.side;
   onlineRoom=state;
   if(swapped) $("board").dataset.flipped=String(state.side==="b");

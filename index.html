@@ -200,7 +200,26 @@
       <section>
         <h2>Audio</h2>
         <div class="row"><button class="mute">Sound: on</button></div>
-        <label>Volume <input type="range" id="volume" min="0" max="100"><output for="volume" id="volume-label"></output></label>
+        <label>Effects <input type="range" id="volume" min="0" max="100"><output for="volume" id="volume-label"></output></label>
+        <div class="row">
+          <select id="effect-choice" class="time-control" aria-label="Sound to preview">
+            <option value="move">Move</option><option value="capture">Capture</option>
+            <option value="check">Check</option><option value="castle">Castling</option>
+            <option value="promotion">Promotion</option><option value="low">Low time</option>
+            <option value="knight">Knight</option><option value="flag">Flag</option>
+            <option value="victory">Victory &amp; stars</option><option value="no">Try again</option>
+            <option value="hoot">Ollie</option>
+          </select>
+          <button id="effect-preview" aria-label="Preview sound effect">Preview</button>
+        </div>
+        <label>Adventure ambience <input type="checkbox" id="ambience"></label>
+        <label>Ambience <input type="range" id="ambienceVolume" min="0" max="100"><output for="ambienceVolume" id="ambience-label"></output></label>
+        <div class="row">
+          <select id="scene-choice" class="time-control" aria-label="Ambience to preview">
+            <option value="forest">Forest</option><option value="fortress">Fortress</option><option value="keep">Dark King’s Keep</option>
+          </select>
+          <button id="scene-preview" aria-label="Preview ambience for four seconds">Preview</button>
+        </div>
       </section>
       <section>
         <h2>Board</h2>

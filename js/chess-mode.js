@@ -116,7 +116,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
     const m=commitMove(move); picked=null; shown=null; threat=null;
     if(l.type==="special"){
       if(!m.flags.includes(l.need)){game.undo();mistakes++;return {moved:true,sound:"no",msg:"Not that one. "+l.start};}
-      over="win";return {moved:true,sound:"win",msg:l.win};
+      over="win";return {moved:true,sound:m.promotion?"promotion":/[kq]/.test(m.flags)?"castle":"capture",msg:l.win};
     }
     if(l.type==="check"){
       if(!answers(m,l.lessons[part].need)){game.undo();mistakes++;return {moved:true,sound:"no",msg:"That gets out of check, but not the way asked. "+l.lessons[part].ask};}
@@ -131,6 +131,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       return report(true);
     }
     const r=report(m.captured);
+    if(!l.local&&!l.player&&!over) r.sound=m.promotion?"promotion":/[kq]/.test(m.flags)?"castle":game.in_check()?"check":m.piece==="n"&&!m.captured?"knight":r.sound;
     if(!over&&!l.local) computerTurn();
     return r;
   }
@@ -183,7 +184,7 @@ function chessGame(l,redraw,updateClock=()=>{}){
       const expired=timeExpired();if(expired) return expired;
       if(over||busy||pending||!canMoveOnline()) return null;
       const p=game.get(SQUARES[i]);
-      if(p&&p.color===game.turn()){picked=i;shown=null;return {sound:"hint",msg:legal().length?"Now tap where it should go.":"That piece can't move right now."};}
+      if(p&&p.color===game.turn()){picked=i;shown=null;return {msg:legal().length?"Now tap where it should go.":"That piece can't move right now."};}
       if(picked===null) return {sound:"no",msg:l.local?"Select a "+turnName().toLowerCase()+" piece first.":"Select one of your "+turnName().toLowerCase()+" pieces first."};
       if(!legal().includes(i)) return {sound:"no",msg:"You can't move there."};
       const from=SQUARES[picked],to=SQUARES[i];

@@ -1,5 +1,5 @@
 const preferences={
-  appearance:"system",volume:100,coordinates:true,legal:true,
+  appearance:"system",volume:100,ambience:false,ambienceVolume:30,coordinates:true,legal:true,
   highlights:true,animations:true,drag:true
 };
 try{
@@ -15,6 +15,10 @@ function applyPreferences(){
   for(const key of ["coordinates","legal","highlights","animations"]){
     root.toggleAttribute("data-hide-"+key,!preferences[key]);
   }
+  $("ambience-label").textContent=preferences.ambienceVolume+"%";
+  $("effect-preview").disabled=!soundOn||!preferences.volume;
+  $("scene-preview").disabled=!soundOn||!preferences.ambienceVolume;
+  questAudio.sync();
   $("volume-label").textContent=preferences.volume+"%";
 }
 for(const key of Object.keys(preferences)){
@@ -33,6 +37,8 @@ for(const key of Object.keys(preferences)){
   };
 }
 applyPreferences();
+$("effect-preview").onclick=()=>sound($("effect-choice").value,0,3);
+$("scene-preview").onclick=()=>questAudio.sample($("scene-choice").value);
 
 $("export-progress").onclick=()=>{
   const backup={format:"ChessQuest-1",stars:done,puzzles:extra.puzzles,daily:extra.daily,theme:extra.theme};

@@ -32,7 +32,7 @@ addEventListener("hashchange",()=>{
 });
 const mutes=[...document.querySelectorAll(".mute")];
 const labelMutes=()=>mutes.forEach(b=>b.textContent="Sound: "+(soundOn?"on":"off"));
-mutes.forEach(b=>b.onclick=()=>{toggleSound();labelMutes();sound("capture");});
+mutes.forEach(b=>b.onclick=()=>{toggleSound();applyPreferences();labelMutes();sound("capture");});
 labelMutes();
 $("daily-puzzle").onclick=()=>openGame({kind:"puzzle",day:dailyDate()});
 $("mate-practice").onclick=()=>openGame({kind:"puzzle",mode:"mate"});

@@ -1,5 +1,5 @@
 // Controller for the small levels and puzzles
-function miniGame(l){
+function miniGame(l,adventure=false){
   let state=setup(l), history=[], picked=state.mine.length===1?state.mine[0].s:null, used=0, shown=null;
   const par=solve(l,state).length, one=()=>state.mine.length===1;
   const sel=()=>state.mine.find(m=>m.s===picked);
@@ -8,7 +8,7 @@ function miniGame(l){
     const came=state.foes.find(g=>!before.foes.some(f=>f.s===g.s));
     state.marks={w:[m.from,m.to],b:left&&came?[left.s,came.s]:[]}; // kept in state, so Take back restores it
     if(!state.mine.some(x=>x.s===picked)) picked=null;};
-  const result=()=>({moved:true,sound:state.over==="win"?"win":state.over?"lose":state.took?"capture":"move",
+  const result=()=>({moved:true,sound:state.over==="win"?"win":state.over?"lose":state.took?"capture":adventure&&sel()?.t==="N"?"knight":"move",
     msg:state.over==="win"?l.win:state.over==="caught"?"A pawn caught you. Take the move back and try another square.":
       state.over==="queened"?"A pawn got through. Take the move back or restart.":state.took?"Captured!":l.moving?"Your turn.":"Keep going.",
     stars:state.over==="win"?rate(state.moves-par+used):0});
@@ -26,7 +26,7 @@ function miniGame(l){
     canDrag(i){return !state.over&&state.mine.some(piece=>piece.s===i);},
     tap(i){
       if(state.over) return null;
-      if(state.mine.some(m=>m.s===i)){picked=i;shown=null;return {msg:one()?"That is your hero. Now tap an orange mark.":"Now tap where it should go.",sound:"hint"};}
+      if(state.mine.some(m=>m.s===i)){picked=i;shown=null;return {msg:one()?"That is your hero. Now tap an orange mark.":"Now tap where it should go.",sound:null};}
       if(!sel()) return {msg:"Tap one of your heroes first.",sound:"no"};
       if(!targets(l,state,sel()).includes(i)) return {msg:"You can't move there.",sound:"no"};
       step({from:picked,to:i});return result();

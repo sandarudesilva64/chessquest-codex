@@ -26,7 +26,7 @@ function persist(){
     keepMatch({...state,helped,title:ctrl.title,address:ctrl.address,what:what.kind==="level"?{kind:"level",id:LEVELS[what.k].id}:what});
   }else if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
 }
-function leaveGame(){setBoardFocus(false);cancelBoardDrag();persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
+function leaveGame(){questAudio.setWorld(null);setBoardFocus(false);cancelBoardDrag();persist();ctrl?.close?.();if(current?.kind==="online") closeOnlineRoom();}
 function resumeMatch(){
   const {what,...state}=savedMatch;
   openGame({...what,...(what.kind==="level"&&{k:LEVELS.findIndex(level=>level.id===what.id)}),resume:state});
@@ -57,7 +57,7 @@ function openGame(what){
     l={...l,local:true,online:onlineRoom,title:"Online match",
       text:"Play White or Black against your invited friend."};
   }
-  ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l);
+  ctrl=l.type?chessGame(l,after,renderClocks):miniGame(l,what.kind==="level");
   ctrl.saved=!!resume;
   const parent=what.kind==="level"||what.kind==="special"?"adventure":what.kind==="puzzle"?"puzzles":what.kind==="online"?"online":"play";
   setMenu(null);$("game").hidden=false;
@@ -70,6 +70,7 @@ function openGame(what){
   if($("restart-dialog").open) $("restart-dialog").close("cancel");
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
   const world=what.kind==="level"?CHAPTERS.filter(c=>LEVELS.findIndex(level=>level.id===c.first)<=Number(what.k)).at(-1)?.art:null;
+  questAudio.setWorld(world);
   if(world) $("game").dataset.world=world;
   else delete $("game").dataset.world;
   const chapter=what.kind==="level"?CHAPTERS.find(chapter=>chapter.first===l.id):null;
@@ -83,7 +84,7 @@ function openGame(what){
   const board=$("board");board.dataset.flipped=String(what.player==="b"||what.kind==="online"&&what.room.side==="b");
   $("room-feedback").textContent="";
   $("room-connection").textContent="";
-  previousMatchMoves=[];
+  previousMatchMoves=ctrl.moveDetails?.()||[];
   reviewPly=null;renderedHistory=null;reviewTip=null;resultDismissed=false;
   $("move-history").open=false;
   board.style.setProperty("--n",ctrl.size);board.replaceChildren();
@@ -126,6 +127,7 @@ function adjacentSquare(index,size,key){
   }
 }
 function renderClocks(clock){
+  questAudio.clock(clock,current?.kind==="online"?onlineRoom?.side:current?.local?null:current?.player||"w");
   for(const side of ["w","b"]){
     const time=$("clock-"+side);
     time.hidden=!clock;
@@ -225,7 +227,7 @@ function draw(moved){
   renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
   renderPlayers(fullMatch,reviewing?moveDetails.slice(0,reviewPly):moveDetails);
   if(played&&!reviewing) slideMatchPiece(played);
-  if(played&&!v.over&&v.checkKing>=0) sound("check");
+  if(played) playChessMove(played,!v.over&&v.checkKing>=0);
   const online=current.kind==="online";
   $("room-tools").hidden=!online;
   if(online){
@@ -361,9 +363,13 @@ function after(r){
   }
   last=v.over;
   if(r.msg) $("msg").textContent=r.msg;
-  const checkSound=r.moved&&!v.over&&v.checkKing>=0&&(current.kind==="play"||current.kind==="online");
   draw(true);
-  if(r.sound&&!checkSound) sound(r.sound);
+  if(current.kind==="play"&&r.moved&&["capture","move"].includes(r.sound)) return;
+  if(current.kind==="level"&&r.sound==="win"){
+    const flag=LEVELS[current.k].goal==="flag";
+    if(flag) sound("flag");
+    sound("victory",flag ? .33 : 0,helped?0:r.stars||0);
+  }else if(r.sound) sound(r.sound);
 }
 function tap(i){
   if(reviewPly!==null) return;
@@ -619,7 +625,7 @@ function setupButtons(){
   $("promotion").addEventListener("keydown",event=>{
     if(event.key==="Escape") after(ctrl?.cancelPromotion?.());
   });
-  $("hint").onclick=()=>{const s=stat();if(s)s.hints++;after(ctrl.hint());};
+  $("hint").onclick=()=>{const s=stat();if(s)s.hints++;const tip=ctrl.hint();if(tip?.sound==="hint") tip.sound="hoot";after(tip);};
   $("undo").onclick=()=>{const s=stat();if(s)s.undos++;after(ctrl.undo());};
   const restart=()=>{const s=stat();if(s&&ctrl.view().canUndo)s.restarts++;
     if(ctrl.saved){ctrl.saved=false;keepMatch(null);}
