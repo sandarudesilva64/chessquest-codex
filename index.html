@@ -255,6 +255,7 @@
     <div class="row"><button type="button" id="demo-done" class="primary">Start the level</button></div>
   </div>
   <div id="board-area">
+    <button id="chat-toast" hidden></button>
     <div class="player-bar" id="player-b" hidden>
       <span class="player-name" id="player-name-b">Black</span>
       <span class="player-captures" id="captures-b"></span>
@@ -359,13 +360,13 @@
     </div>
     <div id="chat-dock" hidden>
       <section id="room-chat" aria-label="Private room chat">
-        <div class="chat-header"><strong>Room chat</strong><button id="chat-mute" aria-pressed="false">Mute opponent</button><button id="chat-close" aria-label="Close chat">×</button></div>
+        <div class="chat-header"><strong>Room chat</strong><button id="chat-mute" aria-pressed="false">Mute opponent</button><button id="chat-close" autofocus aria-label="Close chat">×</button></div>
         <p id="chat-empty">Only you and your friend can chat here. Messages expire with this room.</p>
         <ol id="chat-log" role="log" aria-label="Messages" aria-relevant="additions" tabindex="0"></ol>
         <div id="chat-quick" aria-label="Quick messages"></div>
         <form id="chat-form">
-          <input id="chat-input" type="text" placeholder="Message your friend" aria-label="Message your friend" maxlength="200" autocomplete="off" required>
-          <button class="primary" id="chat-send" type="submit">Send</button>
+          <input id="chat-input" enterkeyhint="send" type="text" placeholder="Message your friend" aria-label="Message your friend" maxlength="200" autocomplete="off" required>
+          <button class="primary" id="chat-send" type="submit" aria-label="Send message"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 21 3l-7 18-3-8zM11 13 21 3"/></svg></button>
         </form>
         <p id="chat-status" role="status"></p>
       </section>

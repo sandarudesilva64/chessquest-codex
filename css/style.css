@@ -535,3 +535,47 @@ main:has(.menu-view:not([hidden])){max-width:1100px}
   #chat-sheet[open]{animation:chat-rise .18s ease-out}
 }
 @keyframes chat-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+
+#game[data-online] #board-area{position:relative}
+#chat-toast{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;z-index:4;padding:7px 14px;border:1px solid var(--accent);border-radius:20px;color:var(--fg);background:var(--panel);font:700 .9rem var(--body);cursor:pointer;box-shadow:0 4px 12px #0003}
+#chat-log li{margin-bottom:5px;padding:6px 10px}
+#chat-log li.mine+li.mine b,#chat-log li.theirs+li.theirs b{display:none}
+#chat-log time{display:inline-block;margin-left:9px;font-size:.68rem;color:var(--muted);white-space:nowrap}
+#chat-form #chat-send{display:grid;place-items:center;padding:0;width:44px;border-radius:50%}
+#room-chat #chat-quick button{font-size:.8rem;padding:4px 7px;min-height:34px}
+#room-chat #chat-quick{gap:4px}
+@media(min-width:740px){
+  main:has(#game[data-online]:not([hidden])){padding-block:8px;gap:7px}
+  main:has(#game[data-online]:not([hidden])) .site-header{padding-bottom:5px}
+  #game[data-online]{--board-size:clamp(320px,calc(100dvh - 234px),680px);grid-template-columns:minmax(0,min(58%,var(--board-size))) minmax(0,1fr);row-gap:6px}
+  #game[data-online] #mission-intro{display:none}
+  #game[data-online] #title{font-size:1.55rem}
+  #game[data-online] #owl{width:42px;height:42px}
+  #game[data-online] #msg{font-size:1rem;min-height:0;padding:8px 12px}
+  #game[data-online] .game-controls{gap:6px;min-width:0}
+  #game[data-online] .game-controls button,#game[data-online] #more summary{min-height:38px;padding-block:5px}
+  #game[data-online] #room-tools{flex-basis:auto;display:contents}
+  #game[data-online] :is(#room-feedback,#room-connection):empty{display:none}
+  #game[data-online] #room-details{font-size:.88rem;color:var(--muted)}
+  #game[data-online] #room-chat{gap:6px;padding:10px}
+  #game[data-online] #chat-log{max-height:clamp(85px,calc(100dvh - 600px),320px)}
+  #game[data-online] #chat-quick button{min-height:32px}
+}
+@media(max-width:739px){
+  html.chat-locked,html.chat-locked body{overflow:hidden;overscroll-behavior:none}
+  html.chat-locked body{position:fixed;width:100%}
+  #chat-sheet{max-height:var(--chat-height,90dvh);overflow:hidden;padding:0}
+  #chat-sheet #room-chat{display:flex;flex-direction:column;gap:6px;max-height:var(--chat-height,90dvh);padding:6px 12px max(10px,env(safe-area-inset-bottom))}
+  #chat-sheet #room-chat>*{flex:none}
+  #chat-sheet #room-chat #chat-log{flex:0 1 auto;min-height:0;max-height:37dvh}
+  #chat-sheet .chat-header{touch-action:none;position:relative;padding-top:8px}
+  #chat-sheet .chat-header::before{content:"";position:absolute;left:44%;top:1px;width:12%;height:4px;border-radius:3px;background:var(--muted);opacity:.55}
+  #chat-sheet #chat-close{border:0;background:var(--bg)}
+  #chat-sheet #chat-close:focus:not(:focus-visible){outline:none}
+  #chat-sheet #chat-mute{font-size:.78rem;padding:5px 8px}
+  #chat-sheet #chat-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;overflow:visible}
+  #chat-sheet #chat-quick button{font-size:clamp(.67rem,3.05vw,.85rem);padding:3px 1px;white-space:normal;line-height:1.1}
+  #chat-sheet #chat-quick button:nth-child(n+5){font-size:1.12rem;border:0;background:var(--bg)}
+  #chat-sheet[data-keyboard] #room-chat{padding-bottom:6px}
+  #chat-sheet[data-keyboard] #chat-quick{display:none}
+}

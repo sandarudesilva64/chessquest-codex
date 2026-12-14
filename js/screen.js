@@ -230,6 +230,7 @@ function draw(moved){
   if(played) playChessMove(played,!v.over&&v.checkKing>=0);
   const online=current.kind==="online";
   roomChat.attach(online?onlineRoom:null);
+  $("game").toggleAttribute("data-online",online);
   $("room-tools").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");

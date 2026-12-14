@@ -131,3 +131,62 @@ test("a player who stops asking for news shows as away until they return",async(
   await send("state",black,{code});
   assert.equal((await send("state",white,{code})).body.opponentAway,false);
 });
+
+async function chatRoom(){
+  const api=setup();
+  const {code}=(await api.send("create",white)).body;
+  const {body}=await api.send("join",black,{code});
+  return {...api,code,revision:body.revision};
+}
+
+test("chat delivers plain text privately without changing the move revision",async()=>{
+  const {send,code,revision}=await chatRoom();
+  const message="<b>Hello</b> 👋";
+  assert.equal((await send("chat",guest,{code,message})).status,403);
+  const own=await send("chat",white,{code,message});
+  assert.deepEqual(own.body.messages,[{id:1,at:0,body:message,mine:true}]);
+  const other=await send("state",black,{code});
+  assert.deepEqual(other.body.messages,[{id:1,at:0,body:message,mine:false}]);
+  assert.equal((await send("state",black,{code,chatAfter:1})).body.messages,undefined);
+  assert.equal((await send("move",white,{code,revision,move:{from:"e2",to:"e4"}})).status,200);
+});
+
+test("chat limits apply per player and recover after the cooldown",async()=>{
+  const {send,advance,code}=await chatRoom();
+  const post=(message,who=white)=>send("chat",who,{code,message});
+  for(const invalid of ["   ","x".repeat(201)]) assert.equal((await post(invalid)).status,400);
+  assert.equal((await post("hello")).status,200);
+  assert.equal((await post("again")).status,429);
+  assert.equal((await post("hi",black)).status,200);
+  for(let i=0;i<5;i++){advance(1000);assert.equal((await post("ok")).status,200);}
+  advance(1000);
+  assert.equal((await post("too many")).status,429);
+  advance(4000);
+  assert.equal((await post("back")).status,200);
+});
+
+test("chat remains available after resignation and tracks authors across rematches",async()=>{
+  const {send,code,revision}=await chatRoom();
+  await send("resign",white,{code,revision});
+  await send("chat",black,{code,message:"Good game!"});
+  await send("rematch",white,{code,round:1});
+  await send("rematch",black,{code,round:1});
+  const {body}=await send("state",black,{code});
+  assert.equal(body.round,2);
+  assert.equal(body.side,"w");
+  assert.equal(body.messages[0].mine,true);
+  assert.equal((await send("state",white,{code})).body.messages[0].mine,false);
+});
+
+test("chat retains 50 messages and does not extend room expiry",async()=>{
+  const {send,advance,code}=await chatRoom();
+  for(let i=1;i<=51;i++){
+    advance(2000);
+    await send("chat",white,{code,message:String(i)});
+  }
+  const {body}=await send("state",black,{code});
+  assert.equal(body.messages.length,50);
+  assert.equal(body.messages[0].id,2);
+  advance(86400000-102000);
+  assert.equal((await send("state",black,{code})).status,404);
+});

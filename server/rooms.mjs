@@ -93,7 +93,7 @@ export async function handleRoom(request, store, now = Date.now(), seen = new Ma
   const opponentAway = Boolean(opponent) && now - seen.get(code + opponent) > awayAfter;
   // Author identities stay private and follow the player when a rematch swaps colours.
   const chat = room.chat || [];
-  const publicChat = list => list.map(({id, body, author}) => ({id, body, mine: author === token}));
+  const publicChat = list => list.map(({id, body, at, author}) => ({id, body, at, mine: author === token}));
   if (action === "chat") {
     if (!room.black) return fail(409, "Wait for your friend to join.");
     const body = typeof input.message === "string" ? input.message.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim() : "";

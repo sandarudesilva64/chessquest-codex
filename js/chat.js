@@ -4,6 +4,52 @@ const roomChat=(()=>{
   const sheet=$("chat-sheet"),dock=$("chat-dock"),panel=$("room-chat");
   const log=$("chat-log"),input=$("chat-input"),feedback=$("chat-status");
   let session=null,open=false,muted=false,unread=0,latest=0;
+  const toast=$("chat-toast"),viewport=window.visualViewport;
+  const formatTime=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+  let timer,lockedY=null,gesture=null;
+  function hideToast(){clearTimeout(timer);toast.hidden=true;toast.textContent="";}
+  function preview(body){
+    hideToast();
+    toast.textContent="Friend · "+body;
+    toast.hidden=false;
+    timer=setTimeout(hideToast,3600);
+  }
+  toast.onclick=()=>select(true);
+  // iOS pans the visual viewport independently of the layout viewport.
+  function fitSheet(){
+    if(!sheet.open) return;
+    const height=viewport?.height||innerHeight;
+    const bottom=Math.max(0,innerHeight-height-(viewport?.offsetTop||0));
+    sheet.style.bottom=bottom+"px";
+    sheet.style.setProperty("--chat-height",Math.max(160,height-12)+"px");
+    sheet.toggleAttribute("data-keyboard",innerHeight-height>100);
+    log.scrollTop=log.scrollHeight;
+  }
+  viewport?.addEventListener("resize",fitSheet);
+  viewport?.addEventListener("scroll",fitSheet);
+  function lockPage(on){
+    if(on&&lockedY===null){
+      lockedY=scrollY;
+      document.body.style.top=-lockedY+"px";
+      document.documentElement.classList.add("chat-locked");
+    }else if(!on&&lockedY!==null){
+      document.documentElement.classList.remove("chat-locked");
+      document.body.style.removeProperty("top");
+      window.scrollTo({top:lockedY,behavior:"instant"});
+      lockedY=null;
+    }
+  }
+  sheet.addEventListener("click",event=>{
+    if(event.target===sheet&&event.clientY<sheet.getBoundingClientRect().top) select(false);
+  });
+  sheet.addEventListener("touchstart",event=>{
+    gesture=event.touches.length===1&&event.target.closest(".chat-header")?event.touches[0]:null;
+  },{passive:true});
+  sheet.addEventListener("touchend",event=>{
+    const end=event.changedTouches[0];
+    if(gesture&&end.clientY-gesture.clientY>50&&Math.abs(end.clientX-gesture.clientX)<55) select(false);
+    gesture=null;
+  });
   function badges(){
     for(const badge of document.querySelectorAll(".chat-badge")){
       badge.textContent=unread>9?"9+":String(unread);
@@ -14,6 +60,7 @@ const roomChat=(()=>{
     unread=0;badges();log.scrollTop=log.scrollHeight;
   }
   function select(chat){
+    hideToast();
     open=Boolean(session&&chat);
     $("moves-tab").setAttribute("aria-pressed",String(!open));
     $("chat-tab").setAttribute("aria-pressed",String(open));
@@ -25,10 +72,12 @@ const roomChat=(()=>{
     if(open&&mobile.matches){
       $("more").open=false;
       sheet.append(panel);
+      lockPage(true);
       if(!sheet.open) sheet.showModal();
-      $("chat-close").focus();
+      fitSheet();
     }else{
       if(sheet.open) sheet.close();
+      lockPage(false);
       if(panel.parentNode!==dock) dock.append(panel);
     }
     if(open) read();
@@ -40,7 +89,7 @@ const roomChat=(()=>{
   document.addEventListener("visibilitychange",()=>{if(open&&!document.hidden) read();});
 
   function mute(value){
-    muted=value;
+    hideToast();muted=value;
     $("chat-mute").textContent=muted?"Unmute opponent":"Mute opponent";
     $("chat-mute").setAttribute("aria-pressed",String(muted));
     panel.classList.toggle("muted",muted);
@@ -67,7 +116,7 @@ const roomChat=(()=>{
   }
   function receive({code,messages}){
     if(!messages||session?.code!==code) return;
-    let incoming=0,added=false;
+    let incoming=0,added=false,lastBody="";
     for(const m of messages){
       if(m.id<=latest) continue;
       latest=m.id;
@@ -77,14 +126,21 @@ const roomChat=(()=>{
       name.textContent=m.mine?"You":"Friend";
       const body=document.createElement("span");
       body.dir="auto";body.textContent=m.body;
-      li.append(name,body);log.append(li);added=true;
-      if(!m.mine) incoming++;
+      li.append(name,body);
+      if(Number.isFinite(m.at)){
+        const time=document.createElement("time");
+        time.dateTime=new Date(m.at).toISOString();
+        time.textContent=formatTime.format(m.at);
+        li.append(time);
+      }
+      log.append(li);added=true;
+      if(!m.mine){incoming++;lastBody=m.body;}
       while(log.childElementCount>50) log.firstElementChild.remove();
     }
     if(!added) return;
     $("chat-empty").hidden=!muted;
     if(open&&!document.hidden) read();
-    else if(incoming){unread+=incoming;badges();sound("chat");}
+    else if(incoming){unread+=incoming;badges();sound("chat");if(!open&&!document.hidden) preview(lastBody);}
   }
   function setBusy(value){
     $("chat-send").disabled=value;
@@ -106,7 +162,11 @@ const roomChat=(()=>{
       if(session===target) setBusy(false);
     }
   }
-  $("chat-form").onsubmit=event=>{event.preventDefault();send(input.value,true);};
+  // Keep the input focused during touch sends so iOS keeps its keyboard up.
+  $("chat-send").onpointerdown=event=>{
+    if(document.activeElement===input) event.preventDefault();
+  };
+  $("chat-form").onsubmit=event=>{event.preventDefault();input.focus({preventScroll:true});send(input.value,true);};
   for(const phrase of ["Good luck!","Nice move!","Good game!","Rematch?","👏","😂","🤝","😮"]){
     const button=document.createElement("button");
     button.type="button";button.textContent=phrase;button.onclick=()=>send(phrase);
