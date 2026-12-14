@@ -192,12 +192,14 @@ function draw(moved){
   if(reviewPly!==null&&(v.promotion||reviewPly>history.length)) reviewPly=null;
   const reviewing=reviewPly!==null;
   const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
+  // boards with trees get a forest floor
+  $("board").toggleAttribute("data-forest",boardView.trees.length>0);
   cells.forEach((b,i)=>{
     b.toggleAttribute("data-drag-piece",preferences.drag&&!reviewing&&Boolean(ctrl.canDrag?.(i)));
     b.toggleAttribute("data-check-king",boardView.checkKing===i);
     const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
     b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");
-    const html=p?piece(p.t,p.white):tree?TREE:boardView.flag===i?FLAG:"";
+    const html=p?piece(p.t,p.white):tree?treeArt(i):boardView.flag===i?FLAG:"";
     if(b.dataset.html!==html){const arrived=!fullMatch&&moved&&p&&b.dataset.ready;
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
