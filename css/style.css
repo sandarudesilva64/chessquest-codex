@@ -456,6 +456,10 @@ main:has(.menu-view:not([hidden])){max-width:1100px}
 .menu-view,#home{scroll-margin-top:100vh}
 
 .player-name.away::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:#ffce47;vertical-align:.08em}
-/* Forest floor: grass tufts and pebbles over whichever board theme is chosen */
-#board[data-forest] button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23183a22' stroke-opacity='.28' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M14 80l-3-9M16 80v-12M18 80l4-8M76 22l-3-8M78 22l1-10M80 22l4-7'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.14'%3E%3Cellipse cx='68' cy='76' rx='5' ry='3'/%3E%3Cellipse cx='29' cy='27' rx='3.5' ry='2.5'/%3E%3C/g%3E%3Ccircle cx='56' cy='46' r='1.8' fill='%23183a22' fill-opacity='.25'/%3E%3C/svg%3E");background-size:100% 100%}
-#board[data-forest] button:nth-child(3n){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23183a22' stroke-opacity='.25' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M62 88l-4-8M65 88v-12M68 88l3-9M20 40l-2-7M23 40l2-8'/%3E%3C/g%3E%3Cg fill='%23f6e7a1' fill-opacity='.55'%3E%3Ccircle cx='82' cy='30' r='2.4'/%3E%3Ccircle cx='36' cy='68' r='2'/%3E%3C/g%3E%3C/svg%3E")}
+/* Forest floor: moss, leaves and pebbles over whichever board theme is chosen.
+   Squares show different parts of one picture so the ground doesn't repeat. */
+#board[data-forest] button{background-image:url(../images/forest-floor.webp);background-size:300% 300%}
+#board[data-forest] button:nth-child(3n+1){background-position:50% 100%}
+#board[data-forest] button:nth-child(5n+2){background-position:100% 0}
+#board[data-forest] button:nth-child(4n+3){background-position:0 50%}
+#board[data-forest] button:nth-child(7n+4){background-position:100% 100%}

@@ -13,19 +13,7 @@ function piece(t,white){
   return '<svg viewBox="0 0 100 100"><path d="'+SHAPES[t]+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="4" stroke-linejoin="round"/>'+eye+'</svg>';
 }
 const OWL='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 40C16 22 14 14 16 8l18 12c10-4 22-4 32 0L84 8c2 6 0 14-2 32 8 30-8 54-32 54S10 70 18 40z" fill="#8a5a36"/><ellipse cx="50" cy="70" rx="20" ry="20" fill="#e8c99a"/><circle cx="35" cy="40" r="15" fill="#fff"/><circle cx="65" cy="40" r="15" fill="#fff"/><circle cx="37" cy="41" r="6" fill="#1d2b22"/><circle cx="63" cy="41" r="6" fill="#1d2b22"/><path d="M43 52h14l-7 11z" fill="#f2b705"/></svg>';
-// A layered pine: each tier has a shaded right side and a light edge
-const pine=(dark,mid,light)=>'<svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="31" ry="6" fill="#000" opacity=".22"/>'+
-  '<path d="M44 72h12l2 19q-8 4-16 0z" fill="#7a4a2a"/><path d="M50 72h6l2 19q-4 2-8 2z" fill="#56331d"/>'+
-  [["M50 40 87 78Q69 73 61 82Q50 74 39 82Q31 73 13 78z","M50 40 87 78Q69 73 61 82Q55 77 50 77z"],
-   ["M50 23 79 59Q64 55 58 63Q50 56 42 63Q36 55 21 59z","M50 23 79 59Q64 55 58 63Q54 59 50 59z"],
-   ["M50 6 71 39Q59 36 55 43Q50 37 45 43Q41 36 29 39z","M50 6 71 39Q59 36 55 43Q53 40 50 40z"]]
-  .map(([tier,shade])=>'<path d="'+tier+'" fill="'+mid+'" stroke="'+dark+'" stroke-width="2.5" stroke-linejoin="round"/><path d="'+shade+'" fill="'+dark+'" opacity=".65"/>').join("")+
-  '<path d="M48 13 37 32M45 33 29 54M41 52 22 72" stroke="'+light+'" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
-const TREES=[pine("#143d28","#24704a","#5fae74"),pine("#17432a","#2f7d46","#79bd6c"),pine("#10372c","#1f6552","#56a58a")];
-const treeArt=i=>TREES[(i*7+3)%TREES.length]; // the same square always grows the same tree
-const FLAG='<svg viewBox="0 0 100 100"><ellipse cx="34" cy="90" rx="24" ry="6" fill="#000" opacity=".22"/>'+
-  '<path d="M18 91q2-11 16-11t16 11z" fill="#9aa19a" stroke="#4d554f" stroke-width="2.5" stroke-linejoin="round"/>'+
-  '<path d="M31 13h6v70h-6z" fill="#8a5a36" stroke="#3f2816" stroke-width="2"/><circle cx="34" cy="11" r="6" fill="#ffd34d" stroke="#8a6100" stroke-width="2.5"/>'+
-  '<path d="M37 17C53 8 66 28 87 19L76 34 87 49C66 58 53 38 37 47z" fill="#f2b705" stroke="#8a4b00" stroke-width="3" stroke-linejoin="round"/>'+
-  '<path d="M37 37C53 28 66 48 80 42L87 49C66 58 53 38 37 47z" fill="#e07a10"/>'+
-  '<path d="m55 24 3 6 6 1-5 4 2 7-6-4-6 3 2-6-4-5 6-1z" fill="#fff6cf"/></svg>';
+// Painted forest pictures. The same square always grows the same tree.
+const picture=name=>'<svg viewBox="0 0 100 100"><image href="images/'+name+'.webp" x="-7" y="-9" width="114" height="114"/></svg>';
+const treeArt=i=>picture("tree-"+((i*7+3)%3+1));
+const FLAG=picture("flag");
