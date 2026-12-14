@@ -454,3 +454,5 @@ main:has(.menu-view:not([hidden])){max-width:1100px}
 
 /* Opening a screen starts at the top; without this the browser jumps past the header */
 .menu-view,#home{scroll-margin-top:100vh}
+
+.player-name.away::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:#ffce47;vertical-align:.08em}

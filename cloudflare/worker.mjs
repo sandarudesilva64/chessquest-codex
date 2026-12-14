@@ -29,8 +29,16 @@ export class Rooms extends DurableObject {
   // once a day, delete expired rooms so storage doesn't grow
   async alarm() {
     const rooms = await this.ctx.storage.list();
-    for (const [key, entry] of rooms)
-      if (entry.data.expires <= Date.now()) await this.ctx.storage.delete(key);
+    const now = Date.now();
+    for (const [id, lastSeen] of this.seen) {
+      if (now - lastSeen >= day) this.seen.delete(id);
+    }
+    for (const [key, { data }] of rooms) {
+      if (data.expires > now) continue;
+      this.seen.delete(key + data.white);
+      if (data.black) this.seen.delete(key + data.black);
+      await this.ctx.storage.delete(key);
+    }
     if (rooms.size) await this.ctx.storage.setAlarm(Date.now() + day);
   }
 }

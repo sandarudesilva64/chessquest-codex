@@ -145,7 +145,9 @@ function renderPlayers(fullMatch,moves){
     const color=side==="w"?"White":"Black";
     const name=current.kind==="online"?color+(onlineRoom.side===side?" · You":opponentAway?" · Disconnected":" · Opponent"):
       current.local?color:color+" · "+(side===(current.player||"w")?"You":RIVALS[current.rival]?.[0]||"Computer");
-    $("player-name-"+side).textContent=name;
+    const label=$("player-name-"+side);
+    label.textContent=name;
+    label.classList.toggle("away",current.kind==="online"&&onlineRoom.side!==side&&opponentAway&&!onlineRoom.ending);
     const captures=moves.filter(move=>move.color===side&&move.captured).map(move=>move.captured);
     const lead=side==="w"?balance:-balance;
     const strip=$("captures-"+side), key=captures.join("")+":"+lead;

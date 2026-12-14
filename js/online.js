@@ -66,7 +66,14 @@ function updateOnlineClock(clock){
 function syncRoom(state){
   if(current?.kind!=="online"||onlineRoom?.code!==state.code||state.revision<onlineRoom.revision) return;
   updateOnlineClock(state.clock);
-  if(state.revision===onlineRoom.revision) return;
+  const away=state.ready&&!state.ending&&(state.opponentAway??opponentAway);
+  const changed=away!==opponentAway;
+  opponentAway=away;
+  $("room-connection").textContent=away?"Opponent disconnected. Waiting for reconnection…":"";
+  if(state.revision===onlineRoom.revision){
+    if(changed) draw();
+    return;
+  }
   const swapped=state.side!==onlineRoom.side;
   onlineRoom=state;
   if(swapped) $("board").dataset.flipped=String(state.side==="b");
@@ -97,8 +104,6 @@ async function pollRoom(code){
   const state=await roomRequest("state",code);
   if(current?.kind!=="online"||onlineRoom?.code!==code) return;
   syncRoom(state);
-  if(opponentAway!==Boolean(state.opponentAway)){opponentAway=Boolean(state.opponentAway);draw();}
-  $("room-connection").textContent=opponentAway?"Your friend has disconnected or left the app. Waiting for them to come back…":"";
   return state;
 }
 function closeOnlineRoom(){
