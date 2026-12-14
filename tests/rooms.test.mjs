@@ -190,3 +190,52 @@ test("chat retains 50 messages and does not extend room expiry",async()=>{
   advance(86400000-102000);
   assert.equal((await send("state",black,{code})).status,404);
 });
+
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+test("both players recover a full room after closing their tabs",async()=>{
+  const {send}=setup();
+  const script=readFileSync(new URL("../js/online.js",import.meta.url),"utf8");
+  function tab(storage){
+    const nodes={};
+    const $=id=>nodes[id]??={value:"0+0"};
+    const page={$,crypto,AbortSignal,location:{protocol:"https:"},
+      sessionStorage:browser(),localStorage:storage,
+      openGame({room}){page.room=room;},
+      fetch:async(url,{body})=>{
+        const {action,token,...fields}=JSON.parse(body);
+        const reply=await send(action,token,fields);
+        return Response.json(reply.body,{status:reply.status});
+      }};
+    runInNewContext(script+"\nupdateOnlineClock=()=>{};scheduleRoomPoll=()=>{};",page);
+    return page;
+  }
+  function browser(){
+    const data=new Map();
+    return {getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
+  }
+  const a=browser(),b=browser(),host=tab(a);
+  await host.enterRoom("create");
+  const {code}=host.room;
+  await tab(b).enterRoom("join",code);
+  const restored=tab(a);
+  await restored.enterRoom("join",code);
+  assert.equal(restored.room.side,"w");
+  assert.equal(restored.room.ready,true);
+  a.removeItem("chessquest-seats");
+  const backup=tab(a);
+  await backup.enterRoom("join",code);
+  assert.equal(backup.room.side,"w");
+  const friend=tab(b);
+  await friend.enterRoom("state",code);
+  assert.equal(friend.room.side,"b");
+  const fresh=tab(browser());
+  await fresh.enterRoom("join",code);
+  assert.equal(fresh.room,undefined);
+  assert.equal(fresh.$("seat-recovery").open,true);
+  await fresh.enterRoom("state",code,guest);
+  assert.equal(fresh.room,undefined);
+  await fresh.enterRoom("state",code,friend.savedSeat(code).token);
+  assert.equal(fresh.room.side,"b");
+});

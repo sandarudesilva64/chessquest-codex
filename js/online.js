@@ -6,8 +6,12 @@ const seatKey="chessquest-seats";
 function seats(){
   try{return JSON.parse(localStorage.getItem(seatKey))||{};}catch{return {};}
 }
+// Keep a separate record so simultaneous tabs cannot overwrite each other's seats.
+function roomSeat(code){
+  try{return JSON.parse(localStorage.getItem(seatKey+":"+code));}catch{return null;}
+}
 function savedSeat(code){
-  return onlineSession?.code===code?onlineSession:seats()[code];
+  return onlineSession?.code===code?onlineSession:roomSeat(code)||seats()[code];
 }
 function lastSeat(){
   const list=seats();
@@ -17,6 +21,15 @@ function lastSeat(){
 }
 function storeSeat(code,seat){
   const list=seats();
+  try{
+    if(seat) localStorage.setItem(seatKey+":"+code,JSON.stringify(seat));
+    else localStorage.removeItem(seatKey+":"+code);
+    for(let i=localStorage.length-1;i>=0;i--){
+      const key=localStorage.key(i);
+      if(key?.startsWith(seatKey+":")&&roomSeat(key.slice(seatKey.length+1))?.updated<Date.now()-86400000)
+        localStorage.removeItem(key);
+    }
+  }catch{}
   if(seat) list[code]=seat;
   else delete list[code];
   for(const key of Object.keys(list)){
@@ -156,15 +169,35 @@ function closeOnlineRoom(){
   if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
   clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;
 }
-async function enterRoom(action,code){
+async function enterRoom(action,code,privateKey){
   if(onlinePending) return;
   onlinePending=true;
   showRoomStatus(action==="create"?"Creating room…":"Opening room…");
   try{
     const fields=action==="create"?{control:$("online-time-control").value}:{};
-    const token=(code && savedSeat(code)?.token)||crypto.randomUUID().replaceAll("-","");
-    const state=await roomRequest(action,code,{...fields,token});
+    const keys=privateKey?[privateKey]:code?[...new Set([
+      savedSeat(code)?.token,roomSeat(code)?.token,seats()[code]?.token
+    ].filter(Boolean))]:[];
+    let state,token;
+    // Verify saved seats before trying to join. A full room must never grant
+    // a seat on the strength of its public code.
+    for(const key of keys){
+      try{
+        state=await roomRequest("state",code,{token:key});
+        token=key;
+        break;
+      }catch(error){
+        if(error.status!==403) throw error;
+      }
+    }
+    if(!state){
+      if(action==="state") throw Error("Seat not recognized. Check your private recovery code.");
+      token=crypto.randomUUID().replaceAll("-","");
+      state=await roomRequest(action,code,{...fields,token});
+    }
     setRoomSession(state,token);
+    $("recover-key").value="";
+    $("seat-recovery").open=false;
     showRoomStatus("");
     if($("online").hidden) return;
     openGame({kind:"online",room:state});
@@ -172,7 +205,12 @@ async function enterRoom(action,code){
     updateOnlineClock(state.clock);
     scheduleRoomPoll();
   }catch(error){
-    if(action==="state"&&(error.status===404||error.status===403)){
+    if(action==="join"&&error.status===409&&error.message.includes("two players")){
+      $("seat-recovery").open=true;
+      showRoomStatus("Both seats are taken. Use the original browser or your private recovery code. If neither is available, start a new room.");
+      return;
+    }
+    if(error.status===404&&code){
       storeSeat(code,null);
       refreshOnlineLobby();
     }
@@ -218,6 +256,21 @@ function setupOnline(){
   };
   addEventListener("online",()=>{if(onlineRoom){$("room-connection").textContent="Reconnecting…";scheduleRoomPoll();}});
   addEventListener("offline",()=>{if(onlineRoom) $("room-connection").textContent="You’re offline. The room will reconnect when you’re back online.";});
+  $("recover-form").onsubmit=event=>{
+    event.preventDefault();
+    const match=/^([a-f0-9]{12})\.([a-f0-9]{32})$/.exec($("recover-key").value.trim().toLowerCase());
+    if(!match) return showRoomStatus("Paste the complete private recovery code, not the room code.");
+    enterRoom("state",match[1],match[2]);
+  };
+  $("copy-seat").onclick=async()=>{
+    if(!onlineRoom||!confirm("Keep this private. Anyone with this code can play as you and read room chat. Copy to clipboard?")) return;
+    const code=onlineRoom.code;
+    const key=code+"."+savedSeat(code).token;
+    try{
+      await navigator.clipboard.writeText(key);
+      if(onlineRoom?.code===code) $("room-feedback").textContent="Private recovery code copied. Keep it safe.";
+    }catch{prompt("Save privately. Never share this code.",key);}
+  };
   $("create-room").onclick=()=>enterRoom("create");
   $("join-room").onsubmit=event=>{
     event.preventDefault();

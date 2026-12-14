@@ -232,6 +232,7 @@ function draw(moved){
   roomChat.attach(online?onlineRoom:null);
   $("game").toggleAttribute("data-online",online);
   $("room-tools").hidden=!online;
+  $("copy-seat").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
     const playing=onlineRoom.ready&&!onlineRoom.ending;

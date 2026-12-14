@@ -176,6 +176,14 @@
       <label>Room code <input id="room-code" required pattern="[A-Fa-f0-9]{12}" maxlength="12" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
       <button type="submit">Join room</button>
     </form>
+    <details id="seat-recovery">
+      <summary>Recover my seat</summary>
+      <p>Paste the private code saved from More → Copy recovery code. Anyone with it can play as you. Never share it.</p>
+      <form id="recover-form" class="row">
+        <label>Private recovery code <input id="recover-key" type="password" autocomplete="off" required maxlength="60"></label>
+        <button type="submit">Reconnect</button>
+      </form>
+    </details>
     <p id="online-status" role="status"></p>
   </section>
   <section id="kingdom" class="menu-view" aria-labelledby="kingdom-title" hidden>
@@ -343,6 +351,7 @@
     <details id="more">
       <summary><span class="action-icon" aria-hidden="true">⋯</span>More</summary>
       <div class="row">
+        <button type="button" id="copy-seat" hidden>Copy recovery code</button>
         <button id="focus-board" hidden>Focus mode</button>
         <button id="bot-resign" hidden>Resign</button>
         <button id="reset">Restart</button>
