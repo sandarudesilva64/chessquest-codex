@@ -65,6 +65,7 @@ function updateOnlineClock(clock){
 }
 function syncRoom(state){
   if(current?.kind!=="online"||onlineRoom?.code!==state.code||state.revision<onlineRoom.revision) return;
+  roomChat.receive(state);
   updateOnlineClock(state.clock);
   const away=state.ready&&!state.ending&&(state.opponentAway??opponentAway);
   const changed=away!==opponentAway;
@@ -104,12 +105,13 @@ function scheduleRoomPoll(){
   },onlineRoom.ready&&!onlineRoom.ending?2200:3500);
 }
 async function pollRoom(code){
-  const state=await roomRequest("state",code);
+  const state=await roomRequest("state",code,{chatAfter:roomChat.latest});
   if(current?.kind!=="online"||onlineRoom?.code!==code) return;
   syncRoom(state);
   return state;
 }
 function closeOnlineRoom(){
+  roomChat.attach(null);
   clearTimeout(onlineTimer);onlineTimer=null;onlineRoom=null;opponentAway=false;
   if($("room-resign-dialog").open) $("room-resign-dialog").close("cancel");
   clearInterval(onlineClockTimer);onlineClockTimer=null;onlineClockAnchor=null;

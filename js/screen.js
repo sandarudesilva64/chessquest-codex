@@ -229,6 +229,7 @@ function draw(moved){
   if(played&&!reviewing) slideMatchPiece(played);
   if(played) playChessMove(played,!v.over&&v.checkKing>=0);
   const online=current.kind==="online";
+  roomChat.attach(online?onlineRoom:null);
   $("room-tools").hidden=!online;
   if(online){
     $("room-details").textContent="Room "+onlineRoom.code+" · You play "+(onlineRoom.side==="w"?"White":"Black");
@@ -295,7 +296,7 @@ function draw(moved){
   for(const id of ["flip-board","review-flip"]){
     $(id).setAttribute("aria-pressed",String($("board").dataset.flipped==="true"));
   }
-  $("move-history").hidden=!fullMatch;
+  $("move-history").hidden=!fullMatch||roomChat.desktopOpen;
   $("move-strip").hidden=!fullMatch;
   $("strip-pgn").hidden=!fullMatch||!history.length;
   if(fullMatch) renderReview(history,v);
@@ -591,6 +592,7 @@ function setupButtons(){
     const side=current.kind==="online"?onlineRoom.side:current.local?null:current.player||"w";
     reviewTip=matchReviewTip(moves,side);
     $("review-tip-text").textContent=reviewTip.text;
+    if(current.kind==="online") roomChat.select(false);
     $("move-history").open=true;
     setReview(moves.length);
     $("review-tip-move").focus();

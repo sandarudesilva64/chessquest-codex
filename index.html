@@ -335,6 +335,7 @@
     <div class="row" id="match-actions">
     <button id="hint"><span class="action-icon" aria-hidden="true">?</span>Hint</button>
     <button id="undo"><span class="action-icon" aria-hidden="true">↶</span>Take back</button>
+    <button id="chat-mobile" type="button" hidden aria-haspopup="dialog"><span class="action-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4v-5a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg></span>Chat<span class="chat-badge" hidden></span></button>
     <button id="flip-board" hidden aria-pressed="false" aria-label="Flip board"><span class="action-icon" aria-hidden="true">⇅</span>Flip</button>
     <button type="button" id="mobile-new-game" class="primary" hidden></button>
     <details id="more">
@@ -352,6 +353,24 @@
     <button id="next" class="primary" hidden>Next level</button>
     <button type="button" id="room-show-result" hidden>Show result</button>
     <button id="review-game" hidden>Review game</button>
+    <div id="chat-tabs" hidden role="group" aria-label="Match panel">
+      <button id="moves-tab" aria-pressed="true">Move history</button>
+      <button id="chat-tab" aria-pressed="false">Chat <span class="chat-badge" hidden></span></button>
+    </div>
+    <div id="chat-dock" hidden>
+      <section id="room-chat" aria-label="Private room chat">
+        <div class="chat-header"><strong>Room chat</strong><button id="chat-mute" aria-pressed="false">Mute opponent</button><button id="chat-close" aria-label="Close chat">×</button></div>
+        <p id="chat-empty">Only you and your friend can chat here. Messages expire with this room.</p>
+        <ol id="chat-log" role="log" aria-label="Messages" aria-relevant="additions" tabindex="0"></ol>
+        <div id="chat-quick" aria-label="Quick messages"></div>
+        <form id="chat-form">
+          <input id="chat-input" type="text" placeholder="Message your friend" aria-label="Message your friend" maxlength="200" autocomplete="off" required>
+          <button class="primary" id="chat-send" type="submit">Send</button>
+        </form>
+        <p id="chat-status" role="status"></p>
+      </section>
+    </div>
+    <dialog id="chat-sheet" aria-label="Room chat"></dialog>
     <details id="move-history" hidden>
       <summary>Move history</summary>
       <ol id="move-list"></ol>
@@ -403,6 +422,7 @@
 <script src="js/chess-mode.js"></script>
 <script src="js/screen.js"></script>
 <script src="js/home.js"></script>
+<script src="js/chat.js"></script>
 <script src="js/online.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/panel.js"></script>

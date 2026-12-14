@@ -67,9 +67,16 @@ export async function handleRoom(request, store, now = Date.now(), seen = new Ma
   if (!room || room.expires <= now) return fail(404, "Room not found or expired.");
   const side = token === room.white ? "w" : token === room.black ? "b" : null;
   async function save(updated, player) {
-    const saved = await store.setJSON(code, {
-      ...updated, revision: room.revision + 1, expires: now + lifetime
-    }, { onlyIfMatch: entry.etag });
+    // A concurrent chat write changes the storage tag but not the chess revision.
+    let latest = entry, saved;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      saved = await store.setJSON(code, {
+        ...updated, chat: latest.data.chat || [], revision: room.revision + 1, expires: now + lifetime
+      }, { onlyIfMatch: latest.etag });
+      if (saved.modified) break;
+      latest = await store.getWithMetadata(code, { type: "json", consistency: "strong" });
+      if (latest?.data.revision !== room.revision) break;
+    }
     if (!saved.modified) return fail(409, "The room changed. Try again.");
     return result(200, state(code, { ...updated, revision: room.revision + 1 }, player, now));
   }
@@ -84,6 +91,30 @@ export async function handleRoom(request, store, now = Date.now(), seen = new Ma
   // after a server restart nothing is remembered, so start timing from now
   if (opponent && !seen.has(code + opponent)) seen.set(code + opponent, now);
   const opponentAway = Boolean(opponent) && now - seen.get(code + opponent) > awayAfter;
+  // Author identities stay private and follow the player when a rematch swaps colours.
+  const chat = room.chat || [];
+  const publicChat = list => list.map(({id, body, author}) => ({id, body, mine: author === token}));
+  if (action === "chat") {
+    if (!room.black) return fail(409, "Wait for your friend to join.");
+    const body = typeof input.message === "string" ? input.message.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim() : "";
+    if (!body || body.length > 200) return fail(400, "Enter 1 to 200 characters.");
+    const recent = chat.filter(m => m.author === token && now - m.at < 10000);
+    if (recent.length >= 6 || (recent.length && now - recent.at(-1).at < 900))
+      return fail(429, "Please wait a moment before sending again.");
+    const id = (chat.at(-1)?.id || 0) + 1;
+    const messages = [...chat.slice(-49), {id, body, at: now, author: token}];
+    let saved = await store.setJSON(code, {...room, chat: messages}, {onlyIfMatch: entry.etag});
+    if (!saved.modified) {
+      // A simultaneous move may have updated the position. Preserve that newer position.
+      const latest = await store.getWithMetadata(code, { type: "json", consistency: "strong" });
+      if (latest?.data.expires > now && (latest.data.chat?.at(-1)?.id || 0) === id - 1 &&
+          [latest.data.white, latest.data.black].includes(token)) {
+        saved = await store.setJSON(code, {...latest.data, chat: messages}, {onlyIfMatch: latest.etag});
+      }
+    }
+    if (!saved.modified) return fail(409, "Room updated. Please send again.");
+    return result(200, {code, messages: publicChat(messages)});
+  }
   const game = position(room);
   const current = state(code, room, side, now, game);
   const active = current.clock?.active;
@@ -93,7 +124,8 @@ export async function handleRoom(request, store, now = Date.now(), seen = new Ma
     const canMate = game.board().flat().filter(piece => piece?.color === winner).length > 1;
     return save({ ...room, clock: updatedClock, ending: canMate ? { type: "time", winner } : { type: "draw" } }, side);
   }
-  if (action === "state") return result(200, { ...current, opponentAway });
+  if (action === "state") return result(200, { ...current, opponentAway,
+    messages: input.chatAfter === (chat.at(-1)?.id || 0) ? undefined : publicChat(chat) });
   if (action === "rematch") {
     if (!current.ending || input.round !== current.round) return fail(409, "The match changed.");
     if (current.rematch.includes(side)) return result(200, current);

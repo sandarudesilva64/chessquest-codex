@@ -65,6 +65,7 @@ const questAudio=(()=>{
       case "castle":knock(delay);knock(delay+.135,true);break;
       case "knight":[0,.075,.18].forEach((d,i)=>knock(delay+d,i!==1,.58));break;
       case "promotion":run([523,659,784,1047,1568],.066);break;
+      case "chat":bell(740,delay,.18,.045);bell(988,delay+.08,.24,.04);break;
       case "check":run([988,740],.1);break;
       case "low":run([880,880],.19);break;
       case "flag":run([1047,1568,2093],.07);break;
