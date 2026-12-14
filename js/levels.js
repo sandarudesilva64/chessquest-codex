@@ -22,7 +22,7 @@ const LEVELS=[
   map:["......",".p.pp.","......","......","......","..N..."]},
  {id:"rook",demo:"R",title:"The broken fortress",
   text:"Meet the rook. It slides in straight lines: up, down, left and right. Capture every guard.",
-  start:"The rook can go far, but it cannot pass through trees.",
+  start:"The rook can go far, but it cannot pass through walls.",
   win:"Well driven. Rooks love open lines.",
   map:[".....p","..T...","p.....","...T..",".....p","R.T..."]},
  {id:"bishop",demo:"B",title:"The hidden temple",

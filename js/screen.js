@@ -69,6 +69,9 @@ function openGame(what){
   $("more").open=false;
   if($("restart-dialog").open) $("restart-dialog").close("cancel");
   $("title").textContent=ctrl.title;$("goal").textContent=ctrl.text;$("msg").textContent=ctrl.start;
+  const world=what.kind==="level"?CHAPTERS.filter(c=>LEVELS.findIndex(level=>level.id===c.first)<=Number(what.k)).at(-1)?.art:null;
+  if(world) $("game").dataset.world=world;
+  else delete $("game").dataset.world;
   const chapter=what.kind==="level"?CHAPTERS.find(chapter=>chapter.first===l.id):null;
   const story=$("chapter-story");
   story.hidden=!chapter;
@@ -87,6 +90,7 @@ function openGame(what){
   cells=Array.from({length:ctrl.size*ctrl.size},(_,i)=>{
     const button=document.createElement("button");
     button.type="button";button.id="sq"+i;
+    if(world) button.style.setProperty("--terrain",adventureTile(world,i));
     button.tabIndex=i===0?0:-1;
     button.onclick=()=>tap(i);
     button.onfocus=()=>cells.forEach((cell,index)=>cell.tabIndex=index===i?0:-1);
@@ -192,14 +196,18 @@ function draw(moved){
   if(reviewPly!==null&&(v.promotion||reviewPly>history.length)) reviewPly=null;
   const reviewing=reviewPly!==null;
   const boardView=reviewing?{...v,...ctrl.reviewPosition(reviewPly)}:v;
-  // boards with trees get a forest floor
-  $("board").toggleAttribute("data-forest",boardView.trees.length>0);
+  const world=$("game").dataset.world;
+  $("board").toggleAttribute("data-forest",!world&&boardView.trees.length>0);
   cells.forEach((b,i)=>{
     b.toggleAttribute("data-drag-piece",preferences.drag&&!reviewing&&Boolean(ctrl.canDrag?.(i)));
     b.toggleAttribute("data-check-king",boardView.checkKing===i);
     const p=boardView.pieces[i], tree=boardView.trees.includes(i), legal=boardView.legal.includes(i);
     b.className=((Math.floor(i/size)+i%size)%2?"d":"")+(legal?" go":"")+(p&&!p.white?" foe":"")+(boardView.risk.includes(i)?" risk":"")+(boardView.selected===i?" sel":"")+(boardView.shown===i?" hint":"")+(boardView.marks.w.includes(i)?" last-w":"")+(boardView.marks.b.includes(i)?" last-b":"");
-    const html=p?piece(p.t,p.white):tree?treeArt(i):boardView.flag===i?FLAG:"";
+    if(world){
+      b.toggleAttribute("data-hero",Boolean(p));
+      b.toggleAttribute("data-beacon",boardView.flag===i&&!p);
+    }
+    const html=p?piece(p.t,p.white):tree?(world==="fortress"?WALL:treeArt(i)):boardView.flag===i?FLAG:"";
     if(b.dataset.html!==html){const arrived=!fullMatch&&moved&&p&&b.dataset.ready;
       if(arrived&&b.dataset.html&&p) b.classList.add("pop");
       b.innerHTML=html;b.dataset.html=html;if(arrived&&b.firstChild)b.firstChild.classList.add("hop");}
@@ -212,7 +220,7 @@ function draw(moved){
     if(Math.floor(i/size)===(flipped?0:size-1)) label("file",file);
     const names={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"};
     const square=file+rank;
-    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white===(current.player!=="b")?"your ":"enemy ")+names[p.t]:tree?"tree":boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
+    b.setAttribute("aria-label",square+": "+(p?((current.local||current.kind==="online")?(p.white?"white ":"black "):p.white===(current.player!=="b")?"your ":"enemy ")+names[p.t]:tree?(world==="fortress"?"wall":"tree"):boardView.flag===i?"flag":"empty")+(legal?", you can move here":"")+(boardView.threatened===i?", threatened by the computer":"")+(boardView.marks.w.includes(i)||boardView.marks.b.includes(i)?", part of the last move":""));
   });
   renderClocks(current.kind==="online"?onlineClockView():ctrl.clockView?.());
   renderPlayers(fullMatch,reviewing?moveDetails.slice(0,reviewPly):moveDetails);
@@ -243,7 +251,16 @@ function draw(moved){
   const at=reviewPly??history.length;
   const position=at===0?"Starting position":Math.ceil(at/2)+(at%2?". ":"… ")+history[at-1];
   const count=reviewing||postgameReview?position:v.count;
-  if($("count").textContent!==count) $("count").textContent=count;
+  if(world){
+    const label=document.createElement("span"),stars=document.createElement("span");
+    label.textContent=v.par==null?count:"Moves "+v.moves+" · Target "+v.par;
+    const limit=helped?0:v.starLimit;
+    stars.className="quest-stars";
+    stars.textContent=helped?"Practice":"★".repeat(limit)+"☆".repeat(3-limit);
+    stars.setAttribute("role","img");
+    stars.setAttribute("aria-label",helped?"Practice":limit+" of 3 stars "+(v.over==="win"?"earned":"available"));
+    if($("count").innerHTML!==label.outerHTML+stars.outerHTML) $("count").replaceChildren(label,stars);
+  }else if($("count").textContent!==count) $("count").textContent=count;
   const showTip=postgameReview&&Boolean(reviewTip);
   $("review-tip").hidden=!showTip;
   $("msg").hidden=showTip;
@@ -337,7 +354,6 @@ function after(r){
       if(current.day) extra.daily.push(current.day);
       extra.puzzles++;store();
     }
-    r={...r,msg:r.msg+(current.kind==="level"?" "+"★".repeat(r.stars)+"☆".repeat(3-r.stars):"")};
   }
   const s=stat(), v=ctrl.view();
   if(s&&v.over&&v.over!==last){

@@ -20,6 +20,7 @@ function miniGame(l){
       state.foes.forEach(f=>pieces[f.s]={t:f.t,white:false});
       return {marks:state.marks||{w:[],b:[]}, pieces, trees:state.trees, flag:state.exit, selected:one()?null:picked, shown,
         legal:!state.over&&sel()?targets(l,state,sel()):[], risk:!state.over&&(l.moving||l.safe)?danger(state):[],
+        moves:state.moves,par,starLimit:rate(Math.max(0,state.moves-par)+used),
         count:"Moves: "+state.moves+"  (3 stars: "+par+")", over:state.over, canUndo:history.length>0};
     },
     canDrag(i){return !state.over&&state.mine.some(piece=>piece.s===i);},
